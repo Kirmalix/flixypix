@@ -325,11 +325,21 @@ public partial class MainWindow : Window
                 var animateGrid = retainGrid && !MediaList.Items.Cast<MediaCard>().Select(c=>c.Item.Id).SequenceEqual(cards.Select(c=>c.Item.Id));
                 _gridTransition ??= new MediaGridTransition(MediaList);
                 if(animateGrid)_gridTransition.Capture();else _gridTransition.Clear();
+                var tilesHadKeys = MediaList.IsKeyboardFocusWithin;
                 foreach(var old in MediaList.SelectedItems.Cast<MediaCard>().Where(c=>selectId.HasValue || !keepSelection.Contains(c.Item.Id)).ToArray())MediaList.SelectedItems.Remove(old);
                 MediaGridItems.Publish(MediaList,cards,retainGrid); _shownView = state;
                 if (anchor < visibleFirst || anchor > visibleLast) { MediaList.UpdateLayout(); Tiles?.ScrollToIndex(anchor); }
                 if (selectId is null && keepSelection.Count > 0) foreach (var card in MediaList.Items.Cast<MediaCard>().Where(c => keepSelection.Contains(c.Item.Id))) { if(!MediaList.SelectedItems.Contains(card))MediaList.SelectedItems.Add(card); }
-                else if (selectId.HasValue && MediaList.Items.Cast<MediaCard>().FirstOrDefault(c => c.Item.Id == selectId) is { } selectedCard) { MediaList.SelectedItem = selectedCard; MediaList.ScrollIntoView(selectedCard); }
+                else if (selectId.HasValue && MediaList.Items.Cast<MediaCard>().FirstOrDefault(c => c.Item.Id == selectId) is { } selectedCard)
+                {
+                    MediaList.SelectedItem = selectedCard; MediaList.ScrollIntoView(selectedCard);
+                    // A removed tile took the keyboard with it; the tile in its place takes it over, so arrows and Delete go on from there.
+                    if (tilesHadKeys) Dispatcher.BeginInvoke(() =>
+                    {
+                        var keysStayed = MediaList.IsKeyboardFocusWithin || Keyboard.FocusedElement is not UIElement { IsVisible: true };
+                        if (keysStayed && MediaList.SelectedItem == selectedCard && MediaList.ItemContainerGenerator.ContainerFromItem(selectedCard) is ListBoxItem tile && !tile.IsKeyboardFocused) tile.Focus();
+                    }, System.Windows.Threading.DispatcherPriority.Loaded);
+                }
                 var loadedIds = cards.Select(c => c.Item.Id).ToHashSet();
                 _offWindowSelection = selectionNow.Where(item => !loadedIds.Contains(item.Id)).ToArray();
                 UpdateSelectionBar();

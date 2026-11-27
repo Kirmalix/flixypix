@@ -104,6 +104,22 @@ public partial class MainWindow
  /// <summary>Removes the file (recycle bin or for good, as the library says) and its catalog entry, after the question.</summary>
  internal void DeleteConfirmed(MediaItem item)
  {
-  FileAccessPolicy.Current.EnsureWritable(item.Path); DeleteFromDisk(item.Path, _repository.GetPreferences().General.DeleteToRecycleBin); _repository.Delete(item.Id); Refresh();
+  FileAccessPolicy.Current.EnsureWritable(item.Path); var successor = SuccessorOf([item]);
+  DeleteFromDisk(item.Path, _repository.GetPreferences().General.DeleteToRecycleBin); _repository.Delete(item.Id); Refresh(successor);
+ }
+ /// <summary>When selected media go away, the tile that takes their place is selected: the next one, at the end the one
+ /// before. The selection, and with it the inspector and the width of the tiles, stays, so the grid does not reflow and
+ /// Delete can go on. Null keeps the selection as it is (the media were not selected) or leaves it empty.</summary>
+ private Guid? SuccessorOf(IReadOnlyCollection<MediaItem> items)
+ {
+  if (IsPageView || !MediaList.IsVisible) return null;
+  var gone = items.Select(i => i.Id).ToHashSet();
+  if (!SelectedMedia.Any(i => gone.Contains(i.Id))) return null;
+  var cards = MediaList.Items.Cast<MediaCard>().ToList();
+  var last = cards.FindLastIndex(c => gone.Contains(c.Item.Id));
+  if (last < 0) return null;
+  for (var i = last + 1; i < cards.Count; i++) if (!gone.Contains(cards[i].Item.Id)) return cards[i].Item.Id;
+  for (var i = cards.FindIndex(c => gone.Contains(c.Item.Id)) - 1; i >= 0; i--) if (!gone.Contains(cards[i].Item.Id)) return cards[i].Item.Id;
+  return null;
  }
 }

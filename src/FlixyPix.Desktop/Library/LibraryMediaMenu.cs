@@ -227,19 +227,20 @@ public partial class MainWindow
  internal void RemoveMedia(IReadOnlyList<MediaItem> items, bool fromCollection = true)
  {
   if (items.Count == 0) return;
+  var successor = SuccessorOf(items);
   if (fromCollection && _playlist != null)
   {
    var ids = items.Select(i => i.Id).ToHashSet();
    var entries = CollectionEntries(_playlist).Where(entry => !ids.Contains(entry.MediaId)).ToList();
    _playlist = _repository.UpsertPlaylist(_playlist with { MediaIds = entries.Select(entry => entry.MediaId).ToList(), Entries = entries });
-   Refresh(); Status.Text = Tn(items.Count, "Item removed from collection", "{0:N0} items removed from collection"); return;
+   Refresh(successor); Status.Text = Tn(items.Count, "Item removed from collection", "{0:N0} items removed from collection"); return;
   }
   // Asking can be switched off like the original's "Never prompt when deleting media"; deleting the file itself always asks.
   var question = items.Count == 1 ? T("Remove “{0}” from the catalog?\n\nThe media file stays on the disk.", items[0].Title)
    : Tn(items.Count, "Remove 1 item from the catalog?\n\nThe media files stay on the disk.", "Remove {0:N0} items from the catalog?\n\nThe media files stay on the disk.");
   if (_repository.GetPreferences().General.ConfirmRemove && Message.Show(this, question, T("Remove from catalog"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, yes: T("Remove")) != MessageBoxResult.Yes) return;
   foreach (var item in items) { _repository.Delete(item.Id); ForgetInLibraryFolders(item.Path); }
-  Refresh();
+  Refresh(successor);
   Status.Text = items.Count == 1 ? T("“{0}” removed from the catalog", items[0].Title) : Tn(items.Count, "1 item removed from the catalog", "{0:N0} items removed from the catalog");
  }
 
@@ -254,12 +255,13 @@ public partial class MainWindow
    : Tn(items.Count, "Permanently delete 1 file from the disk?\n\nThis action cannot be undone.", "Permanently delete {0:N0} files from the disk?\n\nThis action cannot be undone.");
   if (Message.Show(this, question, recycle ? T("Delete file") : T("Permanently delete file"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No, yes: T("Delete")) != MessageBoxResult.Yes) return;
   var failed = new List<string>();
+  var successor = SuccessorOf(items);
   foreach (var item in items)
   {
    try { if (File.Exists(item.Path)) DeleteFromDisk(item.Path, recycle); _repository.Delete(item.Id); }
    catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException) { failed.Add(item.Path + ": " + error.Message); }
   }
-  Refresh();
+  Refresh(successor);
   if (failed.Count > 0) Message.Show(this, string.Join("\n", failed.Take(10)), recycle ? T("Delete file") : T("Permanently delete file"), MessageBoxButton.OK, MessageBoxImage.Warning);
  }
 

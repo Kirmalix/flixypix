@@ -145,7 +145,8 @@ public partial class MainWindow
              _repository.GetPlaylists().Where(p => p.MediaIds.Contains(id)).OrderBy(p => p.Kind != PlaylistKind.Quick).ThenBy(CollectionName, StringComparer.CurrentCultureIgnoreCase).ToList(), SimilarTo(item, token));
         }, token);
         if (_closing || !_browse.IsCurrent(request)) return;
-        if (details == null) { ApplyViewState(new ViewState()); return; }
+        // The medium is gone (deleted here or elsewhere): back to where it was opened from, not to all media.
+        if (details == null) { if (_history.CanGoBack) _ = WalkHistoryAsync(-1); else ApplyViewState(new ViewState()); return; }
         var page = DetailPageFor();
         ShowPage(page);
         page.Show(details);

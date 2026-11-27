@@ -12,6 +12,11 @@ FlixyPix follows [semantic versioning](https://semver.org/). Before 1.0, a minor
 - Stack changes preserve the current viewport and unrelated selections. Grid updates retain existing tiles and thumbnails;
   row wraps use short fades instead of crossing the grid, and lightweight reflow also works without hardware acceleration.
 - Closing the video player restores focus without briefly hiding and reopening the expanded inspector or its collapsed rail.
+- Deleting or removing selected media selects the next tile (the previous one at the end). The inspector stays open, the
+  tiles keep their columns and place, and Delete can continue from there. Deleting a medium on its own page returns to
+  the view it was opened from instead of all media.
+- The details panel stays folded or unfolded as you last set it. It no longer folds itself for good when a view or
+  preference was saved in the moment before it appeared for a clicked tile.
 - The catalog upgrades to schema 28 with a safety copy. Portable catalog exports use format 6 and include video stacks;
   imports continue to accept formats 1?5. Older app versions cannot open the upgraded catalog or import format 6.
 

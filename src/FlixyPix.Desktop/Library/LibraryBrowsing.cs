@@ -107,8 +107,8 @@ public partial class MainWindow
             SidebarCollapsed = _sidebarAutoFolded ? _settings.SidebarCollapsed : !SidebarExpanded,
             SidebarWidth = PaneWidths().Sidebar,
             BrowsePanelWidth = BrowsePanelColumn.ActualWidth > 0 ? (int)Math.Round(BrowsePanelColumn.Width.Value) : _settings.BrowsePanelWidth,
-            DetailsWidth = PaneWidths().Details,
-            DetailsCollapsed = _detailsAutoFolded || DetailsNotNeeded ? _settings.DetailsCollapsed : !DetailsExpanded
+            // DetailsCollapsed changes only by the user's own folding (RememberDetailsChoice).
+            DetailsWidth = PaneWidths().Details
         };
         if (_persistPreferences) (_settings with { DataDirectory = _pendingDataDirectory ?? _settings.DataDirectory }).Save();
     }

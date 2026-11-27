@@ -72,10 +72,14 @@ public partial class MainWindow
    _gridTransition=new MediaGridTransition(MediaList,()=>true);
    var selected=MediaList.Items.Cast<MediaCard>().Single(c=>c.Item.Id==videos[28].Id);
    MediaList.SelectedItems.Clear();MediaList.SelectedItem=selected;await Settle();
+   var successor=MediaList.Items.Cast<MediaCard>().SkipWhile(c=>c!=selected).Skip(1).First();
+   var detailsBefore=DetailsExpanded;var columnsBefore=Tiles.Columns;var offsetBefore=Tiles.VerticalOffset;
    RemoveMedia([selected.Item],false);await _lastRefresh;
-   Check(SelectedMedia.Count==0,"the removed video survived as an off-window selection");
+   // The tile in its place takes the selection: the inspector stays, the columns stay, the view does not jump.
+   Check(SelectedMedia.Count==1 && SelectedMedia[0].Id==successor.Item.Id && _offWindowSelection.Count==0,"removing the selected tile did not select its successor");
    Check(_gridTransition.MovingDistance>1,"removing the selected tile did not start reflow");
-   await Task.Delay(60);Check(_gridTransition.MovingDistance>0,"inspector collapse cancelled the selected-tile reflow");await Settle();
+   await Task.Delay(60);Check(_gridTransition.MovingDistance>0,"the selected-tile reflow was cancelled");await Settle();
+   Check(DetailsExpanded==detailsBefore && Tiles.Columns==columnsBefore && Math.Abs(Tiles.VerticalOffset-offsetBefore)<.5,"removing the selected tile changed the inspector, the columns or the scroll place");
    var member=MediaList.Items.Cast<MediaCard>().Single(c=>c.Item.Id==videos[31].Id);
    MediaList.SelectedItem=member;await Settle();
    ((ListBoxItem)MediaList.ItemContainerGenerator.ContainerFromItem(member)).Focus();

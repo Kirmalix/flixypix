@@ -35,8 +35,12 @@ public partial class MainWindow
  internal void ToggleDetails()
  {
   if (DetailsNotNeeded) return;
-  _detailsAutoFolded = false; SetDetails(!DetailsExpanded, glide: true); SaveViewPreferences();
+  var open = !DetailsExpanded;
+  RememberDetailsChoice(open); SetDetails(open, glide: true); SaveViewPreferences();
  }
+ /// <summary>Only the user folds or unfolds the details for good. Their state on screen says nothing about it: without a
+ /// selection, on pages of their own and for the moment before a clicked tile shows them, they are away by themselves.</summary>
+ private void RememberDetailsChoice(bool open) { _detailsAutoFolded = false; _settings = _settings with { DetailsCollapsed = !open }; }
 
  /// <summary>A bar glides when the user or a selection asks for it; a page change or a resized window shows the result at once.</summary>
  private void SetSidebar(bool expanded, bool glide = false)
@@ -153,7 +157,7 @@ public partial class MainWindow
  internal void OpenDetailsAt(string part)
  {
   if (DetailsNotNeeded) return;
-  if (!DetailsExpanded) { _detailsAutoFolded = false; SetDetails(true, glide: true); SaveViewPreferences(); }
+  if (!DetailsExpanded) { RememberDetailsChoice(true); SetDetails(true, glide: true); SaveViewPreferences(); }
   if (_settings.DetailsTabs) { ShowDetailsTab(part); return; }
   FrameworkElement target = part switch { "tags" => DetailsTagsPart, "scenes" => DetailsScenesPart, _ => DetailsFieldsPart };
   Dispatcher.BeginInvoke(() => { if (target.IsVisible) target.BringIntoView(new Rect(0, 0, target.ActualWidth, 120)); }, DispatcherPriority.Loaded);
