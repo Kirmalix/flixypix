@@ -14,7 +14,11 @@ namespace FlixyPix.Desktop;
 /// time line. A click on either jumps there; digits 1–9 jump to the n-th mark, the bookmark hotkeys step through them.</summary>
 internal sealed partial class VideoPlayerWindow
 {
- private sealed record MarkRow(JumpMark Mark, string Number, Brush Dot);
+ private sealed record MarkRow(JumpMark Mark, string Number, Brush Dot)
+ {
+  /// <summary>Bookmarks move here; scenes are kept on the detail page.</summary>
+  public bool Movable => Mark.Kind == JumpMarkKind.Bookmark;
+ }
  /// <summary>Width of the time line thumb in the app's slider template; marks sit on the thumb's centre line.</summary>
  private const double TimelineThumbWidth = 14;
  private const string MarkTemplate =
@@ -22,8 +26,8 @@ internal sealed partial class VideoPlayerWindow
   + "<TextBlock Text=\"{Binding Number}\" Foreground=\"{DynamicResource Subtle}\" FontSize=\"11\" VerticalAlignment=\"Center\"/>"
   + "<StackPanel Grid.Column=\"1\" Orientation=\"Horizontal\" VerticalAlignment=\"Center\"><Ellipse Width=\"7\" Height=\"7\" Fill=\"{Binding Dot}\" Margin=\"0,0,7,0\"/><TextBlock Text=\"{Binding Mark.TimeLabel}\" Typography.NumeralAlignment=\"Tabular\" Foreground=\"{DynamicResource Muted}\" FontSize=\"12\"/></StackPanel>"
   + "<Border Grid.Column=\"2\" Width=\"64\" Height=\"36\" Margin=\"0,0,8,0\" Background=\"#22000000\" CornerRadius=\"3\"><Image Source=\"{Binding Mark.PreviewAssetId, Converter={StaticResource MarkThumb}}\" Stretch=\"UniformToFill\"/></Border>"
-  + "<StackPanel Grid.Column=\"3\" VerticalAlignment=\"Center\"><TextBlock Text=\"{Binding Mark.Title}\" Tag=\"title\" TextTrimming=\"CharacterEllipsis\" ToolTip=\"{Binding Mark.Title}\"/><TextBlock Text=\"{Binding Mark.KindLabel}\" FontSize=\"10\" Foreground=\"{DynamicResource Subtle}\"/></StackPanel><Button Grid.Column=\"4\" Content=\"&#xE70F;\" FontFamily=\"Segoe MDL2 Assets\" Style=\"{StaticResource IconButton}\" Tag=\"rename\" ToolTip=\"{local:T Rename}\" AutomationProperties.Name=\"{local:T Rename}\" Visibility=\"Collapsed\" x:Name=\"rename\"/></Grid>"
-  + "<DataTemplate.Triggers><DataTrigger Binding=\"{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}\" Value=\"True\"><Setter TargetName=\"rename\" Property=\"Visibility\" Value=\"Visible\"/></DataTrigger></DataTemplate.Triggers></DataTemplate>";
+  + "<StackPanel Grid.Column=\"3\" VerticalAlignment=\"Center\"><TextBlock Text=\"{Binding Mark.Title}\" Tag=\"title\" TextTrimming=\"CharacterEllipsis\" ToolTip=\"{Binding Mark.Title}\"/><TextBlock Text=\"{Binding Mark.KindLabel}\" FontSize=\"10\" Foreground=\"{DynamicResource Subtle}\"/></StackPanel><StackPanel Grid.Column=\"4\" Orientation=\"Horizontal\"><Button Content=\"&#xE76B;\" FontFamily=\"Segoe MDL2 Assets\" FontSize=\"10\" Style=\"{StaticResource IconButton}\" Tag=\"earlier\" ToolTip=\"{local:T '1 s earlier · with Shift 5 s'}\" AutomationProperties.Name=\"{local:T 'Move bookmark 1 s earlier'}\" Visibility=\"Collapsed\" x:Name=\"earlier\"/><Button Content=\"&#xE76C;\" FontFamily=\"Segoe MDL2 Assets\" FontSize=\"10\" Style=\"{StaticResource IconButton}\" Tag=\"later\" ToolTip=\"{local:T '1 s later · with Shift 5 s'}\" AutomationProperties.Name=\"{local:T 'Move bookmark 1 s later'}\" Visibility=\"Collapsed\" x:Name=\"later\"/><Button Content=\"&#xE70F;\" FontFamily=\"Segoe MDL2 Assets\" Style=\"{StaticResource IconButton}\" Tag=\"rename\" ToolTip=\"{local:T Rename}\" AutomationProperties.Name=\"{local:T Rename}\" Visibility=\"Collapsed\" x:Name=\"rename\"/></StackPanel></Grid>"
+  + "<DataTemplate.Triggers><DataTrigger Binding=\"{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}\" Value=\"True\"><Setter TargetName=\"rename\" Property=\"Visibility\" Value=\"Visible\"/></DataTrigger><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding=\"{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}\" Value=\"True\"/><Condition Binding=\"{Binding Movable}\" Value=\"True\"/></MultiDataTrigger.Conditions><Setter TargetName=\"earlier\" Property=\"Visibility\" Value=\"Visible\"/><Setter TargetName=\"later\" Property=\"Visibility\" Value=\"Visible\"/></MultiDataTrigger></DataTemplate.Triggers></DataTemplate>";
 
  private readonly Canvas markLayer = new();
  private readonly ListBox markList = new() { Margin = new Thickness(6, 0, 4, 8) };
@@ -74,6 +78,7 @@ internal sealed partial class VideoPlayerWindow
   markList.AddHandler(ButtonBase.ClickEvent,new RoutedEventHandler((_,e)=>
   {
    if(e.OriginalSource is Button { Tag:"rename",DataContext:MarkRow row }) { e.Handled=true; BeginRenameMark(row); }
+   else if(e.OriginalSource is Button { Tag:"earlier" or "later",DataContext:MarkRow moved } button) { e.Handled=true; _=Command(()=>NudgeRowAsync(moved,Equals(button.Tag,"later")?1:-1)); }
   }));
   markList.PreviewMouseRightButtonUp+=(_,e)=>
   {
@@ -81,6 +86,8 @@ internal sealed partial class VideoPlayerWindow
    e.Handled=true; markList.SelectedItem=row;
    // Scenes are kept on the detail page; bookmarks and scene thumbnails can go right here.
    var entries=new List<MenuSpec> { MenuSpec.Command(T("Rename"),()=>BeginRenameMark(row),shortcut:"F2") };
+   if(row.Movable && BookmarkOf(row.Mark) is { } bookmark)
+    entries.Add(MenuSpec.Command(T("Move here ({0})",Time(LastPositionSeconds)),()=>_=Command(()=>MoveBookmarkHereAsync(bookmark)),shortcut:KeyLabel(PlayerActions.MoveBookmarkHere)));
    if(row.Mark.Kind!=JumpMarkKind.Scene)entries.Add(MenuSpec.Command(T("Remove bookmark"),()=>RemoveBookmark(row),shortcut:T("Del")));
    var menu=Menus.Create(entries,(_,error)=>ShowMessage(error.Message));
    OpenMarkMenu=menu; markMenuOpen=true; menu.Closed+=(_,_)=>{markMenuOpen=false;}; menu.IsOpen=true;
@@ -140,7 +147,7 @@ internal sealed partial class VideoPlayerWindow
 
  private void RenderMarkers()
  {
-  markLayer.Children.Clear();
+  markLayer.Children.Clear(); tickBars.Clear(); highlightedTick = null;
   var width = markLayer.ActualWidth;
   if (!position.IsEnabled || position.Maximum <= 0 || width <= TimelineThumbWidth) return;
   foreach (var mark in Marks)
@@ -149,7 +156,8 @@ internal sealed partial class VideoPlayerWindow
    var bar = new Border { Width = 3, Height = 12, CornerRadius = new CornerRadius(1.5), Background = Theme.Brush(mark.Kind == JumpMarkKind.Scene ? "SceneMark" : "TimelineMark") };
    var hit = new Border { Width = 11, Height = 22, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = bar, ToolTip = $"{mark.TimeLabel} · {mark.Title} ({mark.KindLabel})" };
    Canvas.SetLeft(hit, x - hit.Width / 2); Canvas.SetTop(hit, 0);
-   hit.MouseLeftButtonDown += async (_, e) => { e.Handled = true; await Command(() => SeekToMarkAsync(mark)); };
+   if (mark.Kind == JumpMarkKind.Bookmark) hit.ToolTip += " · " + T("drag to move");
+   AttachTickDrag(hit, mark); tickBars[mark] = bar;
    markLayer.Children.Add(hit);
   }
  }
@@ -171,7 +179,7 @@ internal sealed partial class VideoPlayerWindow
  private static bool IsRenameButton(DependencyObject? source)
  {
   for(var current=source;current!=null;current=current is Visual?VisualTreeHelper.GetParent(current):LogicalTreeHelper.GetParent(current))
-   if(current is Button { Tag:"rename" })return true;
+   if(current is Button { Tag:"rename" or "earlier" or "later" })return true;
   return false;
  }
  internal bool BeginRenameSelectedMark()=>markList.SelectedItem is MarkRow row && BeginRenameMark(row);
@@ -226,7 +234,7 @@ internal sealed partial class VideoPlayerWindow
   if(Dialogs.Fields(this,T("Name bookmark"),("Name",bookmark.Title)) is [var name] && !string.IsNullOrWhiteSpace(name))SaveMarkName(row.Mark,name.Trim());
  }
 
- internal async Task SeekToMarkAsync(JumpMark mark) { await SeekToAsync(mark.PositionSeconds); UpdateCurrentMark(); }
+ internal async Task SeekToMarkAsync(JumpMark mark) { TouchBookmark(mark); await SeekToAsync(mark.PositionSeconds); UpdateCurrentMark(); }
 
  private static int? DigitOf(Key key) => key switch
  {
@@ -236,6 +244,8 @@ internal sealed partial class VideoPlayerWindow
  };
 
  internal string KeyHintOf(string action) => KeyHint(action);
+ /// <summary>The shortcut of an action for a menu, or null when it has none.</summary>
+ private string? KeyLabel(string action) => playback.Hotkeys.GetValueOrDefault(action, "") is { Length: > 0 } key ? DisplayKey(key) : null;
  private string KeyHint(string action) => playback.Hotkeys.GetValueOrDefault(action, "") is { Length: > 0 } key ? " (" + DisplayKey(key) + ")" : "";
  private static string DisplayKey(string hotkey) => string.Join("+", hotkey.Split('+').Select(SettingsUi.KeyName));
 }

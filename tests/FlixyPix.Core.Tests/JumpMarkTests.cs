@@ -27,6 +27,27 @@ public sealed class JumpMarkTests
  }
 
  [Fact]
+ public void TheNearestMarkWithinReachIsTheOneToSnapTo()
+ {
+  var marks=Sample();
+  Assert.Equal(65,JumpMarks.Nearest(marks,63,3)?.PositionSeconds);
+  Assert.Equal(120,JumpMarks.Nearest(marks,118,5)?.PositionSeconds);
+  Assert.Null(JumpMarks.Nearest(marks,90,5));
+  Assert.Null(JumpMarks.Nearest([],10,5));
+ }
+
+ [Fact]
+ public void AMovedBookmarkNamedOnlyByItsTimeFollowsTheNewTime()
+ {
+  // Both automatic forms: "Set bookmark" writes h:mm:ss, "Set or remove bookmark" the short time.
+  Assert.Equal("Lesezeichen 0:01:08",JumpMarks.RetimedTitle("Lesezeichen 0:01:05",65.4,68.2));
+  Assert.Equal("Lesezeichen 1:02",JumpMarks.RetimedTitle("Lesezeichen 1:05",65,62));
+  Assert.Equal("Kuss",JumpMarks.RetimedTitle("Kuss",65,68));
+  // A name with the time of another place is the user's own.
+  Assert.Equal("Lesezeichen 0:09:00",JumpMarks.RetimedTitle("Lesezeichen 0:09:00",65,68));
+ }
+
+ [Fact]
  public void NextAndPreviousSkipTheMarkAtThePlayheadLikeTrackButtons()
  {
   var marks=Sample();

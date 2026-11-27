@@ -15,6 +15,12 @@ FlixyPix follows [semantic versioning](https://semver.org/). Before 1.0, a minor
 - Deleting or removing selected media selects the next tile (the previous one at the end). The inspector stays open, the
   tiles keep their columns and place, and Delete can continue from there. Deleting a medium on its own page returns to
   the view it was opened from instead of all media.
+- Bookmarks in the player can be moved: "Move here" in the jump mark list (Shift+B) puts one at the playback position,
+  Alt+←/→ shift it by 1 s (with Shift 5 s), as do the arrow buttons on a bookmark row, and its tick on the time line can
+  be dragged (Esc puts it back). The video follows, the preview picture is made anew, and a name that is only the time
+  follows the new time. The keys act on the bookmark last jumped to, set or moved, otherwise on the nearest one.
+- Magnetic jump marks: clicking or dragging on the time line near a mark lands exactly on it; Alt places freely. In
+  Settings › Video player: off, bookmarks only, or bookmarks and scenes (default), with a weak, medium or strong pull.
 - The details panel stays folded or unfolded as you last set it. It no longer folds itself for good when a view or
   preference was saved in the moment before it appeared for a clicked tile.
 - The catalog upgrades to schema 28 with a safety copy. Portable catalog exports use format 6 and include video stacks;

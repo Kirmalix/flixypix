@@ -13,7 +13,9 @@ public static class PlayerActions
         NextBookmark = "NextBookmark", PreviousBookmark = "PreviousBookmark",
         NextVideo = "NextVideo", PreviousVideo = "PreviousVideo", ClipStart = "ClipStart", ClipEnd = "ClipEnd", ClipCreate = "ClipCreate",
         ToggleBookmark = "ToggleBookmark", Screenshot = "Screenshot", SlowMotion = "SlowMotion", SwitchWheel = "SwitchWheel",
-        AddO = "AddO", UndoO = "UndoO", Mute = "Mute", ToggleMarks = "ToggleMarks", StillsMode = "StillsMode";
+        AddO = "AddO", UndoO = "UndoO", Mute = "Mute", ToggleMarks = "ToggleMarks", StillsMode = "StillsMode",
+        MoveBookmarkHere = "MoveBookmarkHere", BookmarkEarlier = "BookmarkEarlier", BookmarkLater = "BookmarkLater",
+        BookmarkMuchEarlier = "BookmarkMuchEarlier", BookmarkMuchLater = "BookmarkMuchLater";
 
     public static IReadOnlyList<(string Action, string Label, string LegacyKey)> All { get; } =
     [
@@ -25,6 +27,9 @@ public static class PlayerActions
         (CreateBookmark, T("Set bookmark"), "hotkeybookmarkcreate"), (NextBookmark, T("Next bookmark"), "hotkeybookmarknext"),
         (PreviousBookmark, T("Previous bookmark"), "hotkeybookmarkprevious"),
         (ToggleBookmark, T("Set or remove bookmark"), "hotkeybookmarktoggle"),
+        (MoveBookmarkHere, T("Move bookmark here"), ""),
+        (BookmarkEarlier, T("Move bookmark 1 s earlier"), ""), (BookmarkLater, T("Move bookmark 1 s later"), ""),
+        (BookmarkMuchEarlier, T("Move bookmark 5 s earlier"), ""), (BookmarkMuchLater, T("Move bookmark 5 s later"), ""),
         (NextVideo, T("Next video"), "hotkeyplaynext"), (PreviousVideo, T("Previous video"), "hotkeyplayprevious"),
         (ClipStart, T("Set range start"), "hotkeyclipstart"), (ClipEnd, T("Set range end"), "hotkeyclipend"),
         (ClipCreate, T("Save as scene"), "hotkeyclipcreate"),
@@ -43,6 +48,8 @@ public static class PlayerActions
         [ToggleBookmark] = "", [NextVideo] = "N", [PreviousVideo] = "P", [ClipStart] = "I", [ClipEnd] = "O", [ClipCreate] = "Ctrl+I",
         [Screenshot] = "S", [SlowMotion] = "Z", [SwitchWheel] = "", [AddO] = "Ctrl+O", [UndoO] = "Ctrl+Shift+O",
         [Mute] = "M", [ToggleMarks] = "L", [StillsMode] = "E",
+        [MoveBookmarkHere] = "Shift+B", [BookmarkEarlier] = "Alt+Left", [BookmarkLater] = "Alt+Right",
+        [BookmarkMuchEarlier] = "Shift+Alt+Left", [BookmarkMuchLater] = "Shift+Alt+Right",
     };
 
     /// <summary>Saved shortcuts plus the defaults of actions added later; a default whose key the user already gave to
@@ -118,6 +125,10 @@ public sealed record PlaybackPreferences
     public bool ShowMarks { get; init; } = true;
     /// <summary>A bookmark set in the player gets a name field at once (UX plan U6); otherwise it is named after its time.</summary>
     public bool NameNewBookmarks { get; init; }
+    /// <summary>Clicking or dragging on the time line near a mark lands exactly on it; Alt held switches it off for the moment.</summary>
+    public MarkMagnet MagneticMarks { get; init; } = MarkMagnet.AllMarks;
+    /// <summary>How close, on screen, the pointer has to come to a mark for it to snap.</summary>
+    public MagnetStrength MagnetStrength { get; init; } = MagnetStrength.Medium;
     public ScreenshotPreferences Screenshots { get; init; } = new();
 
     /// <summary>The shortcuts of all actions and custom jumps, for conflict checks.</summary>
@@ -127,6 +138,11 @@ public sealed record PlaybackPreferences
 }
 
 public enum JumpUnit { Seconds, Percent }
+
+/// <summary>Which jump marks the time line snaps to.</summary>
+public enum MarkMagnet { Off, Bookmarks, AllMarks }
+
+public enum MagnetStrength { Weak, Medium, Strong }
 
 public enum ScreenshotFormat { Png, Jpg }
 
@@ -322,6 +338,8 @@ public sealed partial class CatalogRepository
         if (new[] { value.SmallJumpForwardSeconds, value.SmallJumpBackwardSeconds, value.LargeJumpForwardSeconds, value.LargeJumpBackwardSeconds }.Any(s => !double.IsFinite(s) || s is < 1 or > 3600))
             throw new ArgumentException(T("Jump distances must be between 1 and 3600 seconds."));
         if (!new[] { value.LeftClick, value.RightClick, value.MiddleClick, value.BackClick, value.ForwardClick }.All(Enum.IsDefined) || !Enum.IsDefined(value.Wheel))
+            throw new ArgumentException(T("Unknown mouse action in the player."));
+        if (!Enum.IsDefined(value.MagneticMarks) || !Enum.IsDefined(value.MagnetStrength))
             throw new ArgumentException(T("Unknown mouse action in the player."));
         if (value.WheelModifiers is null || value.CustomJumps is null || !double.IsFinite(value.WheelStep) || value.WheelStep <= 0 || value.WheelStep > (value.WheelUnit == JumpUnit.Percent ? 50 : 3600) ||
             !Enum.IsDefined(value.WheelUnit) || value.StartVolume is < 0 or > 100)

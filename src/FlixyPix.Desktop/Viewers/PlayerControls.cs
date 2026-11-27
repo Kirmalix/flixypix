@@ -307,7 +307,7 @@ internal sealed partial class VideoPlayerWindow
   seekPreview.Child = new Border { Background = new SolidColorBrush(Color.FromArgb(225, 10, 12, 16)), CornerRadius = new CornerRadius(6), Padding = new Thickness(4), Child = seekBox };
   seekPreview.PlacementTarget = position;
   position.MouseMove += (_, e) => { var x = e.GetPosition(position).X; ShowSeekPreview(x); if (seeking && position.IsMouseCaptured) DragTimelineTo(x); };
-  position.MouseLeave += (_, _) => HideSeekPreview();
+  position.MouseLeave += (_, _) => { HideSeekPreview(); if (!seeking) HighlightTick(null); };
   overlayFrame.Background = new SolidColorBrush(Color.FromArgb(218, 12, 15, 21));
   overlay.Child = new Decorator { Child = overlayFrame }; overlay.PlacementTarget = host;
   overlay.MouseMove += (_, _) => lastMovement = DateTime.UtcNow;
@@ -360,11 +360,13 @@ internal sealed partial class VideoPlayerWindow
 
  /// <summary>Where on the time line a pointer place lies; the thumb reaches the ends with its centre.</summary>
  private double TimelineShare(double x) => Math.Clamp((x - TimelineThumbWidth / 2) / (position.ActualWidth - TimelineThumbWidth), 0, 1);
- internal void DragTimelineTo(double x) { if (position.ActualWidth > TimelineThumbWidth) position.Value = TimelineShare(x) * position.Maximum; }
- private void ShowSeekPreview(double x)
+ /// <summary>Follows the pointer on the time line; near a mark it lands on the mark (magnetic marks).</summary>
+ internal void DragTimelineTo(double x) { if (position.ActualWidth > TimelineThumbWidth) position.Value = TimelineSeconds(x); }
+ /// <param name="at">The time to show; without it, the time under the pointer, snapped to a nearby mark.</param>
+ private void ShowSeekPreview(double x, double? at = null)
  {
   if (durationSeconds is not (> 0 and double duration) || position.ActualWidth <= TimelineThumbWidth) return;
-  var seconds = TimelineShare(x) * duration;
+  var seconds = Math.Clamp(at ?? TimelineSeconds(x) / Math.Max(1e-9, position.Maximum) * duration, 0, duration);
   seekTime.Text = Time(seconds) + (JumpMarks.Current(Marks, seconds) is { } mark ? " · " + mark.Title : "");
   InterfaceScaling.Fit((FrameworkElement)seekPreview.Child);
   seekPreview.HorizontalOffset = Math.Clamp(x - 124, 0, Math.Max(0, position.ActualWidth - 248));

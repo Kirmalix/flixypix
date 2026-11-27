@@ -45,6 +45,20 @@ public static class JumpMarks
     /// <summary>Mark number <paramref name="number"/> (1-based) in time order, as used by the digit keys.</summary>
     public static JumpMark? Numbered(IReadOnlyList<JumpMark> marks, int number) => number >= 1 && number <= marks.Count ? marks.OrderBy(m => m.PositionSeconds).ElementAt(number - 1) : null;
 
+    /// <summary>The mark nearest to <paramref name="seconds"/> within <paramref name="reachSeconds"/>, for snapping on the time line.</summary>
+    public static JumpMark? Nearest(IEnumerable<JumpMark> marks, double seconds, double reachSeconds) =>
+        marks.Where(m => Math.Abs(m.PositionSeconds - seconds) <= reachSeconds).MinBy(m => Math.Abs(m.PositionSeconds - seconds));
+
+    /// <summary>The name of a bookmark moved from <paramref name="from"/> to <paramref name="to"/>: a name that is only the
+    /// time it was set at follows the new time; any other name stays.</summary>
+    public static string RetimedTitle(string title, double from, double to)
+    {
+        static string Long(double seconds) => TimeSpan.FromSeconds(Math.Max(0, Math.Floor(seconds))).ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture);
+        if (title == T("Bookmark ") + Long(from)) return T("Bookmark ") + Long(to);
+        if (title == T("Bookmark {0}", FormatTime(from))) return T("Bookmark {0}", FormatTime(to));
+        return title;
+    }
+
     public static string FormatTime(double seconds)
     {
         var time = TimeSpan.FromSeconds(Math.Max(0, Math.Floor(seconds)));

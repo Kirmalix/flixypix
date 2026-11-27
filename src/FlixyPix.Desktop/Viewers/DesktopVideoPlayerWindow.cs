@@ -74,7 +74,7 @@ internal sealed partial class VideoPlayerWindow : Window
   // From pressing the time line until release the poll must not move it back: a click jumps to the clicked point
   // (IsMoveToPointEnabled), dragging from anywhere on the line follows the pointer, release seeks to where it ended.
   // The slider marks these events handled itself (IsMoveToPointEnabled), so they are subscribed with handledEventsToo.
-  position.AddHandler(PreviewMouseLeftButtonDownEvent,new MouseButtonEventHandler((_,e)=>{ if(!position.IsEnabled)return; seeking=true; position.CaptureMouse(); e.Handled=true; }),true);
+  position.AddHandler(PreviewMouseLeftButtonDownEvent,new MouseButtonEventHandler((_,e)=>{ if(!position.IsEnabled)return; seeking=true; position.CaptureMouse(); e.Handled=true; DragTimelineTo(e.GetPosition(position).X); }),true);
   position.ValueChanged+=(_,_)=>{ if(seeking && PointerPressed())Scrub(position.Value); };
   position.PreviewKeyDown+=(_,e)=>{if(e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End)keyboardSeeking=seeking=true;};
   position.PreviewKeyUp+=async(_,e)=>{if(keyboardSeeking){keyboardSeeking=seeking=false;if(player!=null)await Command(()=>SeekToAsync(position.Value));}};
@@ -91,6 +91,8 @@ internal sealed partial class VideoPlayerWindow : Window
   {
    if(e.Key==Key.F1) {e.Handled=true;if(HelpRequested!=null)HelpRequested(Keyboard.Modifiers==ModifierKeys.Control);else new HelpWindow(this,T("Help"),HelpWindow.Guide()).ShowDialog();return;}
    if(e.Key==Key.Tab) {ShowOverlay();return;}
+   // Esc during a tick drag puts the bookmark back instead of closing the player.
+   if(e.Key==Key.Escape && CancelTickDrag()) {e.Handled=true;return;}
    if(e.Key==Key.Escape&&Keyboard.FocusedElement is ComboBox {IsDropDownOpen:true})return;
    if(e.Key==Key.Escape&&Keyboard.FocusedElement is ComboBox {IsDropDownOpen:false}) {e.Handled=true;if(WindowStyle==WindowStyle.None)ToggleFullscreen();else Close();return;}
    if(MainWindow.TextEntry(e.OriginalSource))return;
@@ -274,7 +276,7 @@ internal sealed partial class VideoPlayerWindow : Window
    case PlayerActions.FrameForward or PlayerActions.FrameBackward:
     await RequirePlayer().FrameStepAsync(action==PlayerActions.FrameForward); ended=false; suppressEndResume=true; paused=true; pause.Content=""; break;
    case PlayerActions.CreateBookmark:
-    var created=repository.UpsertBookmark(new Bookmark { MediaId=media.Id,Title=T("Bookmark ")+TimeSpan.FromSeconds(LastPositionSeconds).ToString(@"h\:mm\:ss"),PositionSeconds=LastPositionSeconds });
+    var created=repository.UpsertBookmark(new Bookmark { MediaId=media.Id,Title=T("Bookmark ")+TimeSpan.FromSeconds(LastPositionSeconds).ToString(@"h\:mm\:ss"),PositionSeconds=LastPositionSeconds }); touchedBookmark=created.Id;
     Notify(T("Bookmark set · ")+TimeSpan.FromSeconds(LastPositionSeconds).ToString(@"h\:mm\:ss")); RefreshMarks();
     if(playback.NameNewBookmarks)NameBookmark(created);
     break;
@@ -296,6 +298,11 @@ internal sealed partial class VideoPlayerWindow : Window
    case PlayerActions.UndoO: ChangeO(add: false); break;
    case PlayerActions.Mute: ToggleMute(); break;
    case PlayerActions.ToggleMarks: ToggleMarkPanel(); break;
+   case PlayerActions.MoveBookmarkHere: await MoveBookmarkHereAsync(); break;
+   case PlayerActions.BookmarkEarlier: await NudgeBookmarkAsync(-1); break;
+   case PlayerActions.BookmarkLater: await NudgeBookmarkAsync(1); break;
+   case PlayerActions.BookmarkMuchEarlier: await NudgeBookmarkAsync(-5); break;
+   case PlayerActions.BookmarkMuchLater: await NudgeBookmarkAsync(5); break;
   }
  }
 
@@ -310,7 +317,7 @@ internal sealed partial class VideoPlayerWindow : Window
   var tolerance=Math.Min(1,Math.Max(.05,(durationSeconds??100)*.01));
   var near=repository.GetBookmarks(media.Id).Where(b=>b.Kind==BookmarkKind.Bookmark && Math.Abs(b.PositionSeconds-LastPositionSeconds)<=tolerance).OrderBy(b=>Math.Abs(b.PositionSeconds-LastPositionSeconds)).FirstOrDefault();
   if(near!=null) { repository.DeleteBookmark(near.Id); Notify(T("Bookmark removed · ")+Time(near.PositionSeconds)); }
-  else { repository.UpsertBookmark(new Bookmark { MediaId=media.Id,Title=T("Bookmark {0}", Time(LastPositionSeconds)),PositionSeconds=LastPositionSeconds }); Notify(T("Bookmark added · {0}", Time(LastPositionSeconds))); }
+  else { touchedBookmark=repository.UpsertBookmark(new Bookmark { MediaId=media.Id,Title=T("Bookmark {0}", Time(LastPositionSeconds)),PositionSeconds=LastPositionSeconds }).Id; Notify(T("Bookmark added · {0}", Time(LastPositionSeconds))); }
   RefreshMarks();
  }
  internal string ScreenshotFolder { get; set; }=FlixyPix.Core.AppStorage.Current.Screenshots;

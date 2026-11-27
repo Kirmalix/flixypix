@@ -16420,6 +16420,82 @@
     "Video stack references are invalid. Fixing removes invalid memberships and chooses a new master.": {
       "status": "unchanged",
       "digest": "4d09e6852ebf09ff8cb8c498fe22c11f78ef9c1985c4909e6eaee7102e962707"
+    },
+    "1 s earlier · with Shift 5 s": {
+      "status": "unchanged",
+      "digest": "7b79405f7358fc0e2bfd2b290d1abc36697cbd619ab45c85d087c5bc60579a16"
+    },
+    "1 s later · with Shift 5 s": {
+      "status": "unchanged",
+      "digest": "17ca34384f03dec44313b2a3dc8413a21145f867a1f388622931eed0bc08c59f"
+    },
+    "Bookmark moved · {0} → {1}": {
+      "status": "unchanged",
+      "digest": "95f0f80d9bbc2890d3418da9e4f56785edc6bdaee0a8b321a88ff96138bef58a"
+    },
+    "Bookmarks and scenes": {
+      "status": "unchanged",
+      "digest": "a65fedf5435a7e4f651350a084a8a58581c518d32e8655b46232670737a190cd"
+    },
+    "Bookmarks only": {
+      "status": "unchanged",
+      "digest": "1487689f363df0bdfaf88c672ad1d8b138a4d54e91ba786e765f36cb2aba0dcd"
+    },
+    "Clicking or dragging on the time line near a mark lands exactly on it. Hold Alt to place freely.": {
+      "status": "unchanged",
+      "digest": "ee5865eb2579f23ba1560520c36fd92644b0f88c76a9a522114f92c2387e5272"
+    },
+    "drag to move": {
+      "status": "unchanged",
+      "digest": "7930de68048da7e57db9cca83fb50940b07359c937821ce02cc0bbe6e85dd3af"
+    },
+    "How close the pointer has to come to a mark.": {
+      "status": "unchanged",
+      "digest": "1123f2760c7ba603f10fc7d2a2d254b6491941764002d59f897f46aa062aa966"
+    },
+    "Magnet strength": {
+      "status": "unchanged",
+      "digest": "36c71f3cff3b7e743a0411dfaa1d4457e26210ab4eedece106a470352ffc3acf"
+    },
+    "Magnetic jump marks": {
+      "status": "unchanged",
+      "digest": "79202aaafe556e7619f0fd23d87acb274b6b65b9aab2d9c35d646403bc9368b0"
+    },
+    "Move bookmark 1 s earlier": {
+      "status": "unchanged",
+      "digest": "d1dfe2a77982be7c23e9445b1e10c50ae7bdae6e4372003ef98653885af5cbb6"
+    },
+    "Move bookmark 1 s later": {
+      "status": "unchanged",
+      "digest": "c89e26742680bedd3c6083bae07a9ecd0778caccdb4e3d997d0fa43251192fb7"
+    },
+    "Move bookmark 5 s earlier": {
+      "status": "unchanged",
+      "digest": "7e645af9511e71a502ae93721077a5fe6ca08327d35500ee1d4c3a6a677a91fb"
+    },
+    "Move bookmark 5 s later": {
+      "status": "unchanged",
+      "digest": "43eb044f88a94f72cd6be8225b8af21192a60da28380b41e8d9e86db2e2cd71f"
+    },
+    "Move bookmark here": {
+      "status": "unchanged",
+      "digest": "ac58e5f772c5bd8e931b1e0d53e2dea50c8086a98d83301d0b058d84e5af192f"
+    },
+    "Move here ({0})": {
+      "status": "unchanged",
+      "digest": "430908cccac5114581f7786dda42723599c87957308fb56261bc35db14980648"
+    },
+    "No bookmark nearby. Click a bookmark first, then move it.": {
+      "status": "unchanged",
+      "digest": "f0f04d543dddac1a9da08ac6c03230683b3405f87c3d070204bfa2ec0753d7b4"
+    },
+    "Strong": {
+      "status": "unchanged",
+      "digest": "80f79fa68d8b1fb830c4149cfc5a193ab4592183cd048e0d751d14aa3f96f9ec"
+    },
+    "Weak": {
+      "status": "unchanged",
+      "digest": "4fc41a00e8c8508d086345580db6f17320e38f7fd84f2a9c7f5247a63420213b"
     }
   }
 }
