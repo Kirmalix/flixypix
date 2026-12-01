@@ -203,16 +203,16 @@ public sealed partial class CatalogRepository
     }
     private static IEnumerable<string> ActiveManifests(string directory)
     {
-        foreach (var entry in new DirectoryInfo(directory).EnumerateFileSystemInfos())
+        var folder = new DirectoryInfo(directory);
+        foreach (var child in folder.EnumerateDirectories())
         {
-            if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-            if (entry is DirectoryInfo)
-            {
-                if (entry.Name == "backups" || entry.Name.StartsWith(".", StringComparison.Ordinal)) continue;
-                foreach (var path in ActiveManifests(entry.FullName)) yield return path;
-            }
-            else if (entry.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase)) yield return entry.FullName;
+            if ((child.Attributes & FileAttributes.ReparsePoint) != 0 || child.Name == "backups" ||
+                child.Name.StartsWith(".", StringComparison.Ordinal)) continue;
+            foreach (var path in ActiveManifests(child.FullName)) yield return path;
         }
+        foreach (var file in folder.EnumerateFiles("*.json"))
+            if ((file.Attributes & FileAttributes.ReparsePoint) == 0 && file.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase))
+                yield return file.FullName;
     }
     // Inspect only the path-bearing fields before materializing a complete media record.
     private static bool MediaPathsChange(JsonElement document, StoragePathMap map)
@@ -243,7 +243,8 @@ public sealed partial class CatalogRepository
             ThrowIfDisposed();
             using var tx = connection.BeginTransaction();
             var changed = new List<(MediaItem Item, bool MainKeyChanged)>();
-            using (var select = Command("SELECT document FROM media ORDER BY id", tx)) using (var reader = select.ExecuteReader()) while (reader.Read())
+            var thumbnails = new List<(Guid Id, string Path)>();
+            using (var select = Command("SELECT document FROM media", tx)) using (var reader = select.ExecuteReader()) while (reader.Read())
             {
                 token.ThrowIfCancellationRequested();
                 var json = reader.GetString(0);
@@ -258,13 +259,22 @@ public sealed partial class CatalogRepository
                 var sheetPath = map.Optional(sheet?.SourcePath);
                 item.Extra.TryGetValue("archivePath", out var archive);
                 var archivePath = map.Optional(archive);
-                if (path == item.Path && thumbnail == item.ThumbnailPath && subtitle == item.SubtitlePath &&
-                    sheetPath == sheet?.SourcePath && archivePath == archive && files.SequenceEqual(item.Files)) continue;
+                if (path == item.Path && subtitle == item.SubtitlePath && sheetPath == sheet?.SourcePath &&
+                    archivePath == archive && files.SequenceEqual(item.Files))
+                {
+                    if (thumbnail != item.ThumbnailPath && thumbnail is not null)
+                    {
+                        if (document.RootElement.TryGetProperty("thumbnailPath", out _)) thumbnails.Add((item.Id, thumbnail));
+                        else changed.Add((item with { ThumbnailPath = thumbnail }, false));
+                    }
+                    continue;
+                }
                 if (archivePath != archive) item.Extra["archivePath"] = archivePath;
                 var updated = item with { Path = path, ThumbnailPath = thumbnail, SubtitlePath = subtitle, Files = files,
                     ContactSheet = sheet is not null && sheetPath != sheet.SourcePath ? sheet with { SourcePath = sheetPath! } : sheet };
                 changed.Add((updated, PathKey(path) != PathKey(item.Path)));
             }
+            changed.Sort((left, right) => left.Item.Id.CompareTo(right.Item.Id));
             foreach (var (item, mainKeyChanged) in changed)
             {
                 if (!mainKeyChanged) continue;
@@ -273,6 +283,19 @@ public sealed partial class CatalogRepository
                 reserve.ExecuteNonQuery();
             }
             foreach (var (item, _) in changed) { token.ThrowIfCancellationRequested(); UpsertCore(item, tx); }
+            // A thumbnail has no bearing on the media path or its versions. Preserve the existing document and indexes.
+            using (var write = Command("UPDATE media SET document=json_set(document,'$.thumbnailPath',$path) WHERE id=$id", tx,
+                ("$path", ""), ("$id", "")))
+            {
+                write.Prepare();
+                foreach (var (id, path) in thumbnails)
+                {
+                    token.ThrowIfCancellationRequested();
+                    write.Parameters["$path"].Value = path;
+                    write.Parameters["$id"].Value = id.ToString();
+                    write.ExecuteNonQuery();
+                }
+            }
             foreach (var source in ReadDocuments<StashSourceProfile>("stash_sources", tx))
             {
                 token.ThrowIfCancellationRequested(); var directory = map.Map(source.SourceDirectory);
