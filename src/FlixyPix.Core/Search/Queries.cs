@@ -149,6 +149,7 @@ public sealed partial class CatalogRepository
             CASE json_extract(NEW.document,'$.reviewState') WHEN 'Unreviewed' THEN 1 WHEN 'NeedsAttention' THEN 2 WHEN 'Reviewed' THEN 3 WHEN 'Unspecified' THEN 0 ELSE coalesce(json_extract(NEW.document,'$.reviewState'),0) END
             """;
         // Columns are named: added columns sit at the end of an upgraded table, in the order they were added.
+        database.RefreshProjectionTrigger("media_query_update", transaction);
         const string QueryColumns = "id,title,path,kind,rating,pinned,watch_later,category,added,duration,file_size,search_text,file_date,imported,progress,last_played,o_count,video_codec,frame_rate,bit_rate,hdr,versions,lines,review_state";
         // Older libraries lack later columns (10: file date and import date; 11: progress and last playback for the start
         // page; 12: the O counter; 14: technical data, number of versions and the shorter picture side): add them, recreate the
@@ -209,7 +210,11 @@ public sealed partial class CatalogRepository
                 INSERT INTO media_tags(media_id,tag) SELECT NEW.id,value FROM json_each(NEW.document,'$.tags');
                 INSERT INTO media_tags(media_id,tag,category) SELECT NEW.id,t.value,c.key FROM json_each(NEW.document,'$.tagCategories') c,json_each(c.value) t;
             END;
-            CREATE TRIGGER IF NOT EXISTS media_query_update AFTER UPDATE OF document ON media BEGIN
+            CREATE TRIGGER IF NOT EXISTS media_query_update AFTER UPDATE OF document ON media
+            WHEN OLD.document=NEW.document OR
+                json_remove(OLD.document,'$.thumbnailPath','$.subtitlePath','$.contactSheet','$.extra') IS NOT
+                json_remove(NEW.document,'$.thumbnailPath','$.subtitlePath','$.contactSheet','$.extra')
+            BEGIN
                 DELETE FROM media_query WHERE id=OLD.id;
                 INSERT INTO media_query({QueryColumns}) VALUES(NEW.id,{projection});
                 DELETE FROM media_tags WHERE media_id=OLD.id;

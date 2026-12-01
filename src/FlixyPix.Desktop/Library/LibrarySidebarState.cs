@@ -62,7 +62,7 @@ public partial class MainWindow
   CategorizedTags.Visibility=byCategory?Visibility.Visible:Visibility.Collapsed;
  }
  private void TagModeClicked(object sender,RoutedEventArgs e) { var byCategory=TagCategoryMode.IsChecked==true;ShowTagMode(byCategory);SaveSidebar(s=>s with {TagsByCategory=byCategory}); }
- private void FolderChildrenChanged(object sender,RoutedEventArgs e) { SaveSidebar(s=>s with {IncludeSubfolders=IncludeFolderChildren.IsChecked==true});_anchor=0;Refresh(); }
+ private void FolderChildrenChanged(object sender,RoutedEventArgs e) { if (_initializingBrowsing || _restoringSidebar) return; SaveSidebar(s=>s with {IncludeSubfolders=IncludeFolderChildren.IsChecked==true});_anchor=0;Refresh(); }
  private void AssignQuickTag(int slot,string tag)
  {
   var current=_repository.GetPreferences();var slots=(current.QuickTags??[]).Take(9).ToList();while(slots.Count<9)slots.Add(null);

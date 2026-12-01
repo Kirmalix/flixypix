@@ -18,6 +18,7 @@ internal sealed class SceneWallQueries(CatalogDatabase database)
         var fraction = $"substr({date},21)";
         var digits = $"length({fraction})-length(ltrim({fraction},'0123456789'))";
         var added = $"CAST(strftime('%s',substr({date},1,19)||CASE WHEN substr({date},-1)='Z' THEN 'Z' ELSE substr({date},-6) END) AS INTEGER)*10000000+CASE WHEN substr({date},20,1)='.' THEN CAST(substr(substr({fraction},1,{digits})||'0000000',1,7) AS INTEGER) ELSE 0 END";
+        database.RefreshProjectionTrigger("wall_media_update", transaction);
         using var create = database.Command($"""
             CREATE TABLE IF NOT EXISTS wall_media(
                 id TEXT PRIMARY KEY REFERENCES media(id) ON DELETE CASCADE,
@@ -39,7 +40,12 @@ internal sealed class SceneWallQueries(CatalogDatabase database)
                 INSERT INTO wall_media VALUES(NEW.id,coalesce(json_extract(NEW.document,'$.title'),''),json_extract(NEW.document,'$.description'),{added},
                 CASE json_extract(NEW.document,'$.kind') WHEN 0 THEN 'Image' WHEN 1 THEN 'Video' WHEN 2 THEN 'Audio' ELSE json_extract(NEW.document,'$.kind') END);
             END;
-            CREATE TRIGGER IF NOT EXISTS wall_media_update AFTER UPDATE OF document ON media BEGIN
+            CREATE TRIGGER IF NOT EXISTS wall_media_update AFTER UPDATE OF document ON media
+            WHEN OLD.document=NEW.document OR json_extract(OLD.document,'$.title') IS NOT json_extract(NEW.document,'$.title')
+                OR json_extract(OLD.document,'$.description') IS NOT json_extract(NEW.document,'$.description')
+                OR json_extract(OLD.document,'$.addedAt') IS NOT json_extract(NEW.document,'$.addedAt')
+                OR json_extract(OLD.document,'$.kind') IS NOT json_extract(NEW.document,'$.kind')
+            BEGIN
                 DELETE FROM wall_media WHERE id=OLD.id;
                 INSERT INTO wall_media VALUES(NEW.id,coalesce(json_extract(NEW.document,'$.title'),''),json_extract(NEW.document,'$.description'),{added},
                 CASE json_extract(NEW.document,'$.kind') WHEN 0 THEN 'Image' WHEN 1 THEN 'Video' WHEN 2 THEN 'Audio' ELSE json_extract(NEW.document,'$.kind') END);

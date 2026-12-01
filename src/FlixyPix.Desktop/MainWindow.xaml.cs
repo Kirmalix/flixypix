@@ -75,7 +75,7 @@ public partial class MainWindow : Window
         _repository = await SecretDialogs.OpenLibraryAsync(this, Path.Combine(_settings.DataDirectory, "catalog.db"), unlockedKey, _startup.Token, () => SetStartupPhase(T("Opening catalog"), .25));
         await _startup.OpenedAsync();
         SetStartupPhase(T("Preparing library"), .4);
-        await Task.Run(() => _repository.PreparePortableLocation(AppStorage.Current.ApplicationDirectory, AppStorage.Current.Mode == StorageMode.Portable, _startup.Token), _startup.Token);
+        await Task.Run(() => _repository.PreparePortableLocation(AppStorage.Current.ApplicationDirectory, AppStorage.Current.Mode == StorageMode.Portable, _startup.Token, StartupMark), _startup.Token);
         _startup.Token.ThrowIfCancellationRequested();
         // The longest step without steps of its own: the line moves on slowly and arrives when the window is ready.
         SetStartupPhase(T("Loading view"), .9, 4);

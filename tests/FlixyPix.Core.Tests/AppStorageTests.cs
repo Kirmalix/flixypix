@@ -47,6 +47,42 @@ public sealed class AppStorageTests : IDisposable
   Assert.Equal(@"F:\Media\film.mp4",catalog.GetMedia(id)!.Path);
  }
 
+ [Theory]
+ [InlineData(false)]
+ [InlineData(true)]
+ public void CopyWithReachableSourceOnlyRelocatesLibraryPaths(bool encrypted)
+ {
+  var oldApplication=Path.Combine(root,"old");
+  var oldLibrary=Path.Combine(oldApplication,"Data","catalog");
+  var newApplication=Path.Combine(root,"new");
+  var newLibrary=Path.Combine(newApplication,"Data","catalog");
+  Directory.CreateDirectory(newLibrary);
+  var source=Path.Combine(oldLibrary,"catalog.db");
+  var external=Path.Combine(oldApplication,"media","movie.mp4");
+  var originalThumbnail=Path.Combine(oldLibrary,"thumbnails","movie.jpg");
+  var id=Guid.NewGuid();
+  using(var original=new CatalogRepository(source))
+  {
+   original.Upsert(new MediaItem { Id=id, Path=external, ThumbnailPath=originalThumbnail });
+   original.PreparePortableLocation(oldApplication,true);
+  }
+  const string password="synthetic-storage-test";
+  if(encrypted) CatalogEncryption.EnableEncryption(source,password);
+  using var key=encrypted?CatalogEncryption.Unlock(source,password):null;
+  var destination=Path.Combine(newLibrary,"catalog.db");
+  string snapshot;
+  using(var original=new CatalogRepository(source,key)) snapshot=original.CreateSafetyCopy(newLibrary,"test");
+  File.Move(snapshot,destination);
+  if(encrypted) File.Move(CatalogEncryption.KeyFilePath(snapshot),CatalogEncryption.KeyFilePath(destination));
+  using var copy=new CatalogRepository(destination,key);
+  copy.PreparePortableLocation(newApplication,true);
+  Assert.Equal(external,copy.GetMedia(id)!.Path);
+  Assert.Equal(Path.Combine(newLibrary,"thumbnails","movie.jpg"),copy.GetMedia(id)!.ThumbnailPath);
+  var backups=Directory.GetFiles(Path.Combine(newLibrary,"backups"),"*.db").Length;
+  copy.PreparePortableLocation(newApplication,true);
+  Assert.Equal(backups,Directory.GetFiles(Path.Combine(newLibrary,"backups"),"*.db").Length);
+ }
+
  [Fact] public void MoveKeepsAStoredEmptyValue()
  {
   using var catalog = new CatalogRepository(Path.Combine(root,"catalog.db"));

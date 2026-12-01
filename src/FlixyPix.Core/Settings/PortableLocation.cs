@@ -31,19 +31,29 @@ internal sealed class StoragePathMap
         return path;
     }
     internal string? Optional(string? path) => path == null ? null : Map(path);
-    internal void Rewrite(JsonNode? node, bool manifest = false, bool pathArray = false)
+    internal bool Rewrite(JsonNode? node, bool manifest = false, bool pathArray = false)
     {
+        var changed = false;
         if (node is JsonObject obj) foreach (var pair in obj.ToArray())
         {
             var key = pair.Key.ToLowerInvariant();
             if (key == "extra" && !manifest) continue;
             var isPath = manifest || key is "path" or "directory" or "folder" or "folderprefix" or "thumbnailpath" or "subtitlepath" or "input" or "output";
-            if (isPath && pair.Value is JsonValue scalar && scalar.TryGetValue<string>(out var text)) obj[pair.Key] = Map(text);
-            else Rewrite(pair.Value, manifest, manifest || key is "expandedfolders" or "ignoredpaths" or "inputs");
+            if (isPath && pair.Value is JsonValue scalar && scalar.TryGetValue<string>(out var text))
+            {
+                var mapped = Map(text);
+                if (mapped != text) { obj[pair.Key] = mapped; changed = true; }
+            }
+            else changed |= Rewrite(pair.Value, manifest, manifest || key is "expandedfolders" or "ignoredpaths" or "inputs");
         }
         else if (node is JsonArray array) for (var i = 0; i < array.Count; i++)
-            if (pathArray && array[i] is JsonValue scalar && scalar.TryGetValue<string>(out var text)) array[i] = Map(text);
-            else Rewrite(array[i], manifest, pathArray);
+            if (pathArray && array[i] is JsonValue scalar && scalar.TryGetValue<string>(out var text))
+            {
+                var mapped = Map(text);
+                if (mapped != text) { array[i] = mapped; changed = true; }
+            }
+            else changed |= Rewrite(array[i], manifest, pathArray);
+        return changed;
     }
 }
 
@@ -56,7 +66,7 @@ public sealed partial class CatalogRepository
 
     public void PreparePortableLocation(string applicationDirectory, bool portable) => PreparePortableLocation(applicationDirectory, portable, CancellationToken.None);
 
-    public void PreparePortableLocation(string applicationDirectory, bool portable, CancellationToken token)
+    public void PreparePortableLocation(string applicationDirectory, bool portable, CancellationToken token, Action<string>? mark = null)
     {
         database.Run(token, () =>
         {
@@ -67,14 +77,17 @@ public sealed partial class CatalogRepository
             if (previous != null)
             {
                 mappings.Add(new(previous.Library, current.Library));
-                if (portable) { mappings.Add(new(previous.Application, current.Application)); mappings.Add(new(previous.Volume, current.Volume)); }
+                var copied = !LibraryCatalogs.SameDirectory(previous.Library, current.Library)
+                    && File.Exists(Path.Combine(previous.Library, "catalog.db"));
+                if (portable && !copied) { mappings.Add(new(previous.Application, current.Application)); mappings.Add(new(previous.Volume, current.Volume)); }
             }
             // Catalogs from before the location was recorded never learned their first folder, so a later move kept
             // pointing into it (thumbnails of a takeover in the profile, opened again from a portable copy).
             if (previous?.ManagedPathsChecked != true && FormerLibraryFolder(current.Library) is { } former) mappings.Add(new(former, current.Library));
             current = current with { ManagedPathsChecked = true };
-            if (mappings.Any(m => !LibraryCatalogs.SameDirectory(m.From, m.To))) ApplyRelocation(new(mappings), current, token);
-            else WriteLocation(current, null);
+            if (mappings.Any(m => !LibraryCatalogs.SameDirectory(m.From, m.To))) ApplyRelocation(new(mappings), current, token, mark);
+            else if (previous != current && (previous?.ManagedPathsChecked != true ||
+                !LibraryCatalogs.SameDirectory(previous.Application, current.Application))) WriteLocation(current, null);
             return true;
         });
     }
@@ -132,7 +145,7 @@ public sealed partial class CatalogRepository
         else if (!journal.IsCommitting) journal.Discard();
         else throw new InvalidDataException("The relocation journal does not match the catalog commit.");
     }
-    private void ApplyRelocation(StoragePathMap map, PortableLocation? location, CancellationToken token = default)
+    private void ApplyRelocation(StoragePathMap map, PortableLocation? location, CancellationToken token = default, Action<string>? mark = null)
     {
         var library = Path.GetDirectoryName(DatabasePath)!;
         var journal = StorageJournal.Begin(RelocationJournal, new Dictionary<string, string> { ["library"] = library }, "relocation");
@@ -152,12 +165,15 @@ public sealed partial class CatalogRepository
             if (node is not JsonObject obj) continue;
             var marker = obj.FirstOrDefault(p => p.Key.Equals("format", StringComparison.OrdinalIgnoreCase)).Value;
             if (marker is not JsonValue value || !value.TryGetValue<string>(out var format) || !IsManifestFormat(format)) continue;
-            map.Rewrite(obj, manifest: true);
+            if (!map.Rewrite(obj, manifest: true)) continue;
             journal.AddFile("library", Path.GetRelativePath(library, path), JsonSerializer.SerializeToUtf8Bytes(obj), true);
         }
+        mark?.Invoke("relocation manifests scanned");
         CreateSafetyCopy(Path.Combine(library, "backups"), "paths-" + Guid.NewGuid().ToString("N")[..12]);
+        mark?.Invoke("relocation safety copy complete");
         RelocationCheckpoint?.Invoke("prepared");
         ApplyDatabaseRelocation(map, location, journal.Id, token);
+        mark?.Invoke("relocation database committed");
         RelocationCheckpoint?.Invoke("database-committed");
         journal.Commit();
         // Interrupted operations leave the journal. The token in the SQLite transaction
@@ -198,27 +214,65 @@ public sealed partial class CatalogRepository
             else if (entry.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase)) yield return entry.FullName;
         }
     }
+    // Inspect only the path-bearing fields before materializing a complete media record.
+    private static bool MediaPathsChange(JsonElement document, StoragePathMap map)
+    {
+        bool Changes(JsonElement value) => value.ValueKind == JsonValueKind.String &&
+            value.GetString() is { } path && map.Map(path) != path;
+        bool PropertyChanges(JsonElement value, string name) => value.ValueKind == JsonValueKind.Object &&
+            value.EnumerateObject().Any(property => property.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && Changes(property.Value));
+        foreach (var property in document.EnumerateObject())
+        {
+            switch (property.Name.ToLowerInvariant())
+            {
+                case "path" or "thumbnailpath" or "subtitlepath" when Changes(property.Value): return true;
+                case "contactsheet" when PropertyChanges(property.Value, "sourcePath"): return true;
+                case "extra" when property.Value.ValueKind == JsonValueKind.Object &&
+                    property.Value.TryGetProperty("archivePath", out var archive) && Changes(archive): return true;
+                case "files" when property.Value.ValueKind == JsonValueKind.Array &&
+                    property.Value.EnumerateArray().Any(file => PropertyChanges(file, "path")): return true;
+            }
+        }
+        return false;
+    }
+
     private void ApplyDatabaseRelocation(StoragePathMap map, PortableLocation? location, string? commitId, CancellationToken token)
     {
         lock (gate)
         {
-            ThrowIfDisposed(); var items = new List<MediaItem>(); var originals = new List<string>();
-            using (var select = Command("SELECT document FROM media ORDER BY id", null)) using (var reader = select.ExecuteReader()) while (reader.Read())
+            ThrowIfDisposed();
+            using var tx = connection.BeginTransaction();
+            var changed = new List<(MediaItem Item, bool MainKeyChanged)>();
+            using (var select = Command("SELECT document FROM media ORDER BY id", tx)) using (var reader = select.ExecuteReader()) while (reader.Read())
             {
                 token.ThrowIfCancellationRequested();
-                var item = JsonSerializer.Deserialize<MediaItem>(reader.GetString(0), Json)!;
-                var extra = new Dictionary<string, string?>(item.Extra);
-                if (extra.TryGetValue("archivePath", out var archive) && archive != null) extra["archivePath"] = map.Map(archive);
-                originals.Add(JsonSerializer.Serialize(item, Json));
-                items.Add(item with { Path = map.Map(item.Path), ThumbnailPath = map.Optional(item.ThumbnailPath), SubtitlePath = map.Optional(item.SubtitlePath), Files = item.Files.Select(f => f with { Path = map.Map(f.Path) }).ToList(), ContactSheet = item.ContactSheet is { } sheet ? sheet with { SourcePath = map.Map(sheet.SourcePath) } : null, Extra = extra });
+                var json = reader.GetString(0);
+                using var document = JsonDocument.Parse(json);
+                if (!MediaPathsChange(document.RootElement, map)) continue;
+                var item = JsonSerializer.Deserialize<MediaItem>(json, Json)!;
+                var path = map.Map(item.Path);
+                var thumbnail = map.Optional(item.ThumbnailPath);
+                var subtitle = map.Optional(item.SubtitlePath);
+                var files = item.Files.Select(file => file with { Path = map.Map(file.Path) }).ToList();
+                var sheet = item.ContactSheet;
+                var sheetPath = map.Optional(sheet?.SourcePath);
+                item.Extra.TryGetValue("archivePath", out var archive);
+                var archivePath = map.Optional(archive);
+                if (path == item.Path && thumbnail == item.ThumbnailPath && subtitle == item.SubtitlePath &&
+                    sheetPath == sheet?.SourcePath && archivePath == archive && files.SequenceEqual(item.Files)) continue;
+                if (archivePath != archive) item.Extra["archivePath"] = archivePath;
+                var updated = item with { Path = path, ThumbnailPath = thumbnail, SubtitlePath = subtitle, Files = files,
+                    ContactSheet = sheet is not null && sheetPath != sheet.SourcePath ? sheet with { SourcePath = sheetPath! } : sheet };
+                changed.Add((updated, PathKey(path) != PathKey(item.Path)));
             }
-            if (items.GroupBy(i => PathKey(i.Path)).Any(g => g.Count() > 1)) throw new IOException("Relocation would merge different catalog paths.");
-            // Rows whose paths stay as they are keep their data and search entry; on a large library this is minutes of work.
-            var changed = items.Where((item, index) => JsonSerializer.Serialize(item, Json) != originals[index]).ToArray();
-            using var tx = connection.BeginTransaction();
-            foreach (var item in changed)
-            { using var reserve = Command("UPDATE media SET path_key=$key WHERE id=$id", tx, ("$key", "relocation:" + Guid.NewGuid()), ("$id", item.Id.ToString())); reserve.ExecuteNonQuery(); }
-            foreach (var item in changed) { token.ThrowIfCancellationRequested(); UpsertCore(item, tx); }
+            foreach (var (item, mainKeyChanged) in changed)
+            {
+                if (!mainKeyChanged) continue;
+                token.ThrowIfCancellationRequested();
+                using var reserve = Command("UPDATE media SET path_key=$key WHERE id=$id", tx, ("$key", "relocation:" + Guid.NewGuid()), ("$id", item.Id.ToString()));
+                reserve.ExecuteNonQuery();
+            }
+            foreach (var (item, _) in changed) { token.ThrowIfCancellationRequested(); UpsertCore(item, tx); }
             foreach (var source in ReadDocuments<StashSourceProfile>("stash_sources", tx))
             {
                 token.ThrowIfCancellationRequested(); var directory = map.Map(source.SourceDirectory);
@@ -235,7 +289,8 @@ public sealed partial class CatalogRepository
                 {
                     // A cleared value is stored as the document "null" and holds no path.
                     var node = JsonNode.Parse(row.Document); if (node == null) continue;
-                    map.Rewrite(node);
+                    token.ThrowIfCancellationRequested();
+                    if (!map.Rewrite(node)) continue;
                     using var update = Command("UPDATE " + table + " SET document=$document WHERE id=$id", tx, ("$document", node.ToJsonString()), ("$id", row.Id)); update.ExecuteNonQuery();
                 }
             }

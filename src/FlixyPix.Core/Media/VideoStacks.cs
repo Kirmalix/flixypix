@@ -155,7 +155,8 @@ public sealed partial class CatalogRepository
         return $"""
             WITH candidates AS (SELECT {MediaQueries.OrderColumns(query)},s.stack_id,CASE WHEN s.stack_id IS NULL THEN 'media:'||q.id ELSE 'stack:'||s.stack_id END bucket,v.master_id FROM media_query q
               LEFT JOIN video_stack_members s ON s.media_id=q.id LEFT JOIN video_stacks v ON v.id=s.stack_id {compiled.Where}),
-            ranked AS (SELECT q.*,row_number() OVER(PARTITION BY bucket ORDER BY CASE WHEN q.id=q.master_id THEN 0 ELSE 1 END,{order}) member_rank FROM candidates q),
+            ranked AS (SELECT q.*,row_number() OVER(PARTITION BY bucket ORDER BY CASE WHEN q.id=q.master_id THEN 0 ELSE 1 END,{order}) member_rank FROM candidates q WHERE stack_id IS NOT NULL
+                UNION ALL SELECT q.*,1 FROM candidates q WHERE stack_id IS NULL),
             anchors AS (SELECT * FROM ranked WHERE member_rank=1),
             visible AS (SELECT q.id,row_number() OVER(ORDER BY {order.Replace("q.","a.")},CASE WHEN q.member_rank=1 THEN 0 ELSE 1 END,{order})-1 position
               FROM ranked q JOIN anchors a ON a.bucket=q.bucket WHERE q.member_rank=1 OR q.stack_id IN (SELECT value FROM json_each($expanded)))
@@ -185,7 +186,15 @@ public sealed partial class CatalogRepository
         using(var fill=Command(sql+" INSERT INTO temp.video_stack_order SELECT position,id FROM visible",tx,parameters))fill.ExecuteNonQuery();
         var compiled=BuildQuery(query,tx);long matching;
         using(var count=Command(compiled.Count,tx,compiled.Parameters))matching=Convert.ToInt64(count.ExecuteScalar());
-        token.ThrowIfCancellationRequested();tx.Commit();
+        token.ThrowIfCancellationRequested();
+        CommitAfterIndexing(tx);
+        CarryCachesAcross(beforeStamp, []);
+        var afterStamp = database.ChangeStamp();
+        if (afterStamp.DataVersion == beforeStamp.DataVersion)
+        {
+            if (asideReadStamp == beforeStamp) asideReadStamp = afterStamp;
+            if (preferencesStamp == beforeStamp) preferencesStamp = afterStamp;
+        }
         stackCacheMatching=matching;stackCacheStamp=database.ChangeStamp();
         stackCacheKey=beforeStamp.DataVersion==stackCacheStamp.Value.DataVersion ? cacheKey : null;
     }

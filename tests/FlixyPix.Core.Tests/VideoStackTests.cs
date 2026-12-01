@@ -24,6 +24,24 @@ public sealed class VideoStackTests:IDisposable
         Assert.Equal(z.Id,Assert.Single(c.GetVideoStacks()).MasterId);
     }
     [Fact]
+    public void GroupedPagePreservesLoadedBrowsingLists()
+    {
+        using var catalog = Open();
+        var first = Add(catalog, "A");
+        var second = Add(catalog, "B");
+        catalog.SaveVideoStack(new(Guid.NewGuid(), null, first.Id, [first.Id, second.Id]));
+        _ = catalog.GetFacets();
+        _ = catalog.GetTagUsage();
+        _ = catalog.GetNavigationCounts();
+        catalog.SaveBrowsingLists();
+        Assert.True(catalog.LoadBrowsingLists());
+
+        Assert.Equal(1, catalog.QueryPage(new() { GroupVideoStacks = true }).TotalCount);
+
+        Assert.True(catalog.BrowsingKnown);
+    }
+
+    [Fact]
     public void MembershipAndStaleWritesAreAtomic()
     {
         using var c=Open();var a=Add(c,"A");var b=Add(c,"B");var d=Add(c,"D");

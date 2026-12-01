@@ -27,6 +27,15 @@ internal sealed class CatalogDatabase(SqliteConnection connection, object gate, 
         using var version = Command("PRAGMA data_version", transaction);
         return (Convert.ToInt64(changes.ExecuteScalar()), Convert.ToInt64(version.ExecuteScalar()));
     }
+    // Replace the former unconditional trigger once, without rebuilding existing projections.
+    internal void RefreshProjectionTrigger(string name, SqliteTransaction transaction)
+    {
+        using var probe = Command("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name=$name", transaction, ("$name", name));
+        if (probe.ExecuteScalar() is not string sql || sql.Contains("WHEN OLD.document=NEW.document", StringComparison.Ordinal)) return;
+        using var drop = Command("DROP TRIGGER " + name, transaction);
+        drop.ExecuteNonQuery();
+    }
+
     internal SqliteCommand Command(string sql, SqliteTransaction? transaction, params (string Name, object Value)[] parameters)
     {
         var command = connection.CreateCommand(); command.CommandText = sql; command.Transaction = transaction;
