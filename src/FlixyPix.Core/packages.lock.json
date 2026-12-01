@@ -4,11 +4,11 @@
     "net10.0": {
       "Microsoft.Data.Sqlite.Core": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "mjDz/zleAF78J1KRN9FludN2bzbsMWoXYSLVcawADle7RBhZYpFZYivGRvbvlH/RtXT/gjO0yhG99tzdFiET+A==",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "aWaF2LDjuFZwE9UsAGRYGNyS48xqaXoKPAjwpJI85fsaM/43s5NTRnl4xtqbTGKq8of2M/W8mo7DJk7v4zzHGQ==",
         "dependencies": {
-          "SQLitePCLRaw.core": "2.1.13"
+          "SQLitePCLRaw.core": "3.0.5"
         }
       },
       "SQLite3MC.PCLRaw.bundle": {
@@ -29,9 +29,12 @@
       },
       "System.Formats.Nrbf": {
         "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "uINCdDG2QEJHJm6c1O15G2w3iJ+JewMm/kTgtD6sFOqWB/doa0+/YNebFCoCaj6jMBzMxatS0/EPuFrK8KdZVA=="
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "y74qN1fv91s5+A3a3or4zpAI93l8HE5hJ9aTZlbH6zq7f3tF19luVZAwgk4UAsZ17WUFWU7MyJKDFzjpY/9h3Q==",
+        "dependencies": {
+          "System.Reflection.Metadata": "11.0.0"
+        }
       },
       "SQLite3MC.PCLRaw.lib": {
         "type": "Transitive",
@@ -45,13 +48,19 @@
         "dependencies": {
           "SQLitePCLRaw.core": "3.0.2"
         }
-      }
-    },
-    "net10.0/win-x64": {
-      "SQLite3MC.PCLRaw.lib": {
+      },
+      "System.Collections.Immutable": {
         "type": "Transitive",
-        "resolved": "2.7.1",
-        "contentHash": "2qAVDsPXpkjnyWed+WXpCGhL/0Jryx900B7J7ikGTWWZ5YGFGGig0JHz5N8SAB9/7Al+9hmzUU1ivAQxMIU/3A=="
+        "resolved": "11.0.0",
+        "contentHash": "Z3pTTvMGhsThIfPDboJDwBY+yCqfNCpYyL4fcPCNo4rVYhlS7Kmg4nkABanRYRSVDPZ3qiXPdGymBzMDuawPNg=="
+      },
+      "System.Reflection.Metadata": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "6mLHh96MZR4PJbNH8dUOjCkYWLR7N4FYseSjqGIgEYj8so3j1CvQTpTjouI2jInKnJYSGYLFHwdQEJtMKWvlQQ==",
+        "dependencies": {
+          "System.Collections.Immutable": "11.0.0"
+        }
       }
     }
   }
