@@ -4,16 +4,16 @@
     "net10.0": {
       "SharpCompress": {
         "type": "Direct",
-        "requested": "[0.50.10, )",
-        "resolved": "0.50.10",
-        "contentHash": "A+qqCaZZKaZajmQG0stkwWKi/VaMrQICf2HitEFJDFtkYnHlIzzrrZ4aRvoY9aqjLN6Abx5xEn43q56I8pHTBQ=="
+        "requested": "[0.50.12, )",
+        "resolved": "0.50.12",
+        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
       },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "mjDz/zleAF78J1KRN9FludN2bzbsMWoXYSLVcawADle7RBhZYpFZYivGRvbvlH/RtXT/gjO0yhG99tzdFiET+A==",
+        "resolved": "11.0.0",
+        "contentHash": "aWaF2LDjuFZwE9UsAGRYGNyS48xqaXoKPAjwpJI85fsaM/43s5NTRnl4xtqbTGKq8of2M/W8mo7DJk7v4zzHGQ==",
         "dependencies": {
-          "SQLitePCLRaw.core": "2.1.13"
+          "SQLitePCLRaw.core": "3.0.5"
         }
       },
       "SQLite3MC.PCLRaw.bundle": {
@@ -51,18 +51,11 @@
       "flixypix.core": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Data.Sqlite.Core": "[10.0.15, )",
+          "Microsoft.Data.Sqlite.Core": "[11.0.0, )",
           "SQLite3MC.PCLRaw.bundle": "[2.7.1, )",
           "SQLitePCLRaw.core": "[3.0.5, )",
           "System.Formats.Nrbf": "[10.0.15, )"
         }
-      }
-    },
-    "net10.0/win-x64": {
-      "SQLite3MC.PCLRaw.lib": {
-        "type": "Transitive",
-        "resolved": "2.7.1",
-        "contentHash": "2qAVDsPXpkjnyWed+WXpCGhL/0Jryx900B7J7ikGTWWZ5YGFGGig0JHz5N8SAB9/7Al+9hmzUU1ivAQxMIU/3A=="
       }
     }
   }
