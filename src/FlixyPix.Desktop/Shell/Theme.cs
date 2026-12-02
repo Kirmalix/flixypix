@@ -57,7 +57,7 @@ internal static class Theme
   ("SwitchKnob", "#C9D3E6", "#5B677D"),
   ("SwitchBorder", "#6E7F9C", "#8792A6"),
   ("Gold", "#F3C76B", "#A86F00"),
-  ("StarEmpty", "#34435B", "#C3CCD9"),
+  ("StarEmpty", "#718199", "#778497"),
   ("Error", "#FF8A80", "#B3261E"),
   ("Good", "#7ED39A", "#2B7A4B"),
   ("Chip", "#3E2238", "#FBDDE5"),

@@ -39,11 +39,11 @@ internal sealed class MediaDetailPage : ScrollViewer
         var item = details.Item;
         if (Shown != item.Id) ScrollToTop();
         Shown = item.Id; content.Children.Clear();
+        content.Children.Add(Actions(item));
         content.Children.Add(Stage(item));
         var marks = details.Scenes.Select(s => (Seconds: s.StartSeconds, Title: s.Title, Scene: true)).Concat(details.Bookmarks.Select(b => (Seconds: b.PositionSeconds, Title: b.Title, Scene: false))).ToList();
         MarkCount = marks.Count;
         if (item.Kind != MediaKind.Image && item.DurationSeconds is > 0 and var duration) content.Children.Add(Timeline(item, duration, marks));
-        content.Children.Add(Actions(item));
         var columns = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         if (details.Scenes.Count > 0) columns.Children.Add(Column(T("SCENES"), details.Scenes.Select(s => MarkRow(item, s.Title, s.StartSeconds))));
         if (details.Bookmarks.Count > 0) columns.Children.Add(Column(T("BOOKMARKS"), details.Bookmarks.Select(b => MarkRow(item, b.Title, b.PositionSeconds))));
@@ -120,7 +120,7 @@ internal sealed class MediaDetailPage : ScrollViewer
     {
         var row = new DockPanel { Margin = new Thickness(0, 2, 0, 12) };
         var tools = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-        tools.HorizontalAlignment = HorizontalAlignment.Right;
+        tools.HorizontalAlignment = HorizontalAlignment.Left;
         Button Tool(string label, Action click, bool primary = false)
         {
             var button = new Button { Content = label, Margin = new Thickness(6, 0, 0, 4) };
@@ -129,11 +129,11 @@ internal sealed class MediaDetailPage : ScrollViewer
             tools.Children.Add(button);
             return button;
         }
+        Tool(item.Kind == MediaKind.Image ? T("View") : T("Play"), () => Play?.Invoke(item, null), primary: true);
         Tool(T("Show in folder"), () => ShowFolder?.Invoke(item));
         if (item.Kind != MediaKind.Audio) Tool(T("Find similar"), () => FindSimilar?.Invoke(item));
         var more = Tool(T("More"), () => { });
         more.Click += (_, _) => MenuRequested?.Invoke(item, more);
-        Tool(item.Kind == MediaKind.Image ? T("View") : T("Play"), () => Play?.Invoke(item, null), primary: true);
         row.Children.Add(tools);
         return row;
     }

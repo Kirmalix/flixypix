@@ -121,8 +121,8 @@ public partial class MainWindow
      Dictionary<string, Task<IReadOnlyList<ArchiveImageEntry>>>? inspected = null)
      => _libraryTasks.Run<MediaItem>(async libraryToken =>
     {
-        if (File.Exists(item.Path) || !item.Extra.TryGetValue("archivePath", out var archive) || string.IsNullOrWhiteSpace(archive) ||
-      !item.Extra.TryGetValue("entryName", out var name) || string.IsNullOrWhiteSpace(name)) return item;
+        if (File.Exists(item.Path) || ArchiveSource(item) is not { } source) return item;
+        var (archive, name) = source;
         var service = new ImageArchiveService(Path.Combine(_settings.DataDirectory, "archive-cache"));
         IReadOnlyList<ArchiveImageEntry> entries;
         if (inspected == null) entries = await Task.Run(() => service.Inspect(archive), token);
@@ -143,6 +143,10 @@ public partial class MainWindow
         catch (InvalidDataException) when (inspected != null) { inspected.Remove(CatalogRepository.PathKey(archive)); throw; }
         return _repository.Upsert(item with { Path = restored });
     });
+
+    private static (string Path, string Entry)? ArchiveSource(MediaItem item) =>
+        item.Extra.TryGetValue("archivePath", out var archive) && !string.IsNullOrWhiteSpace(archive) &&
+        item.Extra.TryGetValue("entryName", out var entry) && !string.IsNullOrWhiteSpace(entry) ? (archive, entry) : null;
 
     private async void RestoreArchiveCache()
     {

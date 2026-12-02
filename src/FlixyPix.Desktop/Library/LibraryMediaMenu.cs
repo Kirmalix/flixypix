@@ -238,7 +238,7 @@ public partial class MainWindow
   // Asking can be switched off like the original's "Never prompt when deleting media"; deleting the file itself always asks.
   var question = items.Count == 1 ? T("Remove “{0}” from the catalog?\n\nThe media file stays on the disk.", items[0].Title)
    : Tn(items.Count, "Remove 1 item from the catalog?\n\nThe media files stay on the disk.", "Remove {0:N0} items from the catalog?\n\nThe media files stay on the disk.");
-  if (_repository.GetPreferences().General.ConfirmRemove && Message.Show(this, question, T("Remove from catalog"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, yes: T("Remove")) != MessageBoxResult.Yes) return;
+  if (_repository.GetPreferences().General.ConfirmRemove && Message.Show(this, WithOutsideSelection(question, items), T("Remove from catalog"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, yes: T("Remove")) != MessageBoxResult.Yes) return;
   foreach (var item in items) { _repository.Delete(item.Id); ForgetInLibraryFolders(item.Path); }
   Refresh(successor);
   Status.Text = items.Count == 1 ? T("“{0}” removed from the catalog", items[0].Title) : Tn(items.Count, "1 item removed from the catalog", "{0:N0} items removed from the catalog");
@@ -253,7 +253,7 @@ public partial class MainWindow
   var recycle = _repository.GetPreferences().General.DeleteToRecycleBin;
   var question = recycle ? Tn(items.Count, "Move 1 file to the Recycle Bin?", "Move {0:N0} files to the Recycle Bin?")
    : Tn(items.Count, "Permanently delete 1 file from the disk?\n\nThis action cannot be undone.", "Permanently delete {0:N0} files from the disk?\n\nThis action cannot be undone.");
-  if (Message.Show(this, question, recycle ? T("Delete file") : T("Permanently delete file"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No, yes: T("Delete")) != MessageBoxResult.Yes) return;
+  if (Message.Show(this, WithOutsideSelection(question, items), recycle ? T("Delete file") : T("Permanently delete file"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No, yes: T("Delete")) != MessageBoxResult.Yes) return;
   var failed = new List<string>();
   var successor = SuccessorOf(items);
   foreach (var item in items)
@@ -263,6 +263,13 @@ public partial class MainWindow
   }
   Refresh(successor);
   if (failed.Count > 0) Message.Show(this, string.Join("\n", failed.Take(10)), recycle ? T("Delete file") : T("Permanently delete file"), MessageBoxButton.OK, MessageBoxImage.Warning);
+ }
+
+ private string WithOutsideSelection(string question, IReadOnlyList<MediaItem> items)
+ {
+  if (!ShowsMediaGrid || _offWindowSelection.Count == 0) return question;
+  var outside = _offWindowSelection.Select(item => item.Id).Intersect(items.Select(item => item.Id)).Count();
+  return outside == 0 ? question : question + "\n\n" + OutsideSelectionText(outside);
  }
 
  /// <summary>The context menu key and Shift+F10 open the media menu at the focused tile.</summary>

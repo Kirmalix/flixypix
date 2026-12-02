@@ -25,7 +25,6 @@ public partial class MainWindow
 
     private void InitializeBrowsePanel()
     {
-        SearchFrame.SizeChanged += (_, e) => ActiveTagFilters.MaxWidth = Math.Max(120, e.NewSize.Width * .6);
         FillQueueKinds(QueueKindBar, "queueKindList");
         InitializeSearchSuggestions();
         UpdateBrowsePanel();

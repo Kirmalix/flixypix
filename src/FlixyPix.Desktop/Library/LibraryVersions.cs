@@ -182,6 +182,7 @@ public partial class MainWindow
   for (var index = 0; index < files.Count; index++)
   {
    var file = files[index]; var main = index == 0;
+   var available = File.Exists(file.Path);
    var title = new TextBlock { Text = Path.GetFileName(file.Path), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = file.Path };
    // An image says what its files are: the picture on show and the RAW file it was made from.
    var facts = new TextBlock { FontSize = 12, Foreground = SettingsUi.Muted, TextWrapping = TextWrapping.Wrap,
@@ -189,9 +190,10 @@ public partial class MainWindow
      ? new[] { MediaFormats.IsRaw(file.Path) ? T("RAW file") : T("picture"), string.Equals(file.Path, best, StringComparison.OrdinalIgnoreCase) ? T("shown") : "",
         file.Width is > 0 && file.Height is > 0 ? $"{file.Width} × {file.Height}" : "", file.FileSize is { } size ? MediaCard.SizeText(size) : "" }
      : new[] { main ? T("main file") : "", string.Equals(file.Path, best, StringComparison.OrdinalIgnoreCase) ? T("plays") : "", FileFacts(file) })
-     .Append(File.Exists(file.Path) ? "" : T("unavailable")).Where(part => part.Length > 0)) };
+     .Append(available ? "" : T("unavailable")).Where(part => part.Length > 0)) };
    var chosen = file;
    var play = SettingsUi.SmallButton(image ? T("Show in folder") : T("Play"));
+   play.IsEnabled = available;
    if (image) play.Click += (_, _) => { if (File.Exists(chosen.Path)) { var info = new System.Diagnostics.ProcessStartInfo("explorer.exe"); info.ArgumentList.Add("/select,"); info.ArgumentList.Add(chosen.Path); System.Diagnostics.Process.Start(info); } };
    else play.Click += async (_, _) => { StopSlideshow(); await Play(item, file: chosen.Path); };
    var buttons = SettingsUi.Buttons(play);

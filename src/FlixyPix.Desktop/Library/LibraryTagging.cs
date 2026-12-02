@@ -132,9 +132,10 @@ public partial class MainWindow
         RenderTagFilterChips(); RenderTagList(); UpdateFilterBar(); Refresh();
     }
     /// <summary>The active filters as chips in the search field; each removes itself on click. Beyond three, "+N" stands for the
-    /// rest until it is clicked, so the search keeps room to type.</summary>
+    /// rest until it is clicked.</summary>
     private void RenderTagFilterChips()
     {
+        var focusedIndex = Keyboard.FocusedElement is UIElement focused ? ActiveTagFilters.Children.IndexOf(focused) : -1;
         ActiveTagFilters.Children.Clear();
         var folderIsFilter = _folder != null && _view != FolderView; var kindChip = _view == FolderView ? _kindFilter : null;
         var chips = new List<(string Label, bool Excluded, string Tooltip, Action Remove)>();
@@ -182,7 +183,16 @@ public partial class MainWindow
             clear.Click += (_, _) => { _browse.ClearTags(); _filter = new(); _kindFilter = null; _reviewStates = []; RatingFilter.SelectedIndex = 0; CategoryFilter.SelectedIndex = 0; UpdateFilterBar(); ClearFolderFilter(); };
             ActiveTagFilters.Children.Add(clear);
         }
+        if (focusedIndex >= 0) FocusActiveFilter(focusedIndex);
     }
+    private void FocusActiveFilter(int index)
+    {
+        var next = ActiveTagFilters.Children.OfType<Button>().FirstOrDefault(button => ActiveTagFilters.Children.IndexOf(button) >= index)
+            ?? ActiveTagFilters.Children.OfType<Button>().LastOrDefault();
+        if (next == null) SearchBox.Focus();
+        else next.Focus();
+    }
+
     private bool _chipsUnfolded;
     /// <summary>The label of a chip in the search field (its first text), for tests.</summary>
     internal static string? ChipLabel(Button chip) => chip.Content is StackPanel { Children.Count: > 0 } panel && panel.Children[0] is TextBlock text ? text.Text : chip.Content as string;

@@ -34,6 +34,9 @@ public partial class MainWindow
    await window.ToggleStillsModeAsync();
    Require(window.StillsMode && window.IsPaused && Math.Abs(window.FrameRate - 10) < .01 && window.FrameText.Contains("10", StringComparison.Ordinal), "Stills mode did not start paused with the frame rate: " + window.FrameText);
    await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+   var folderCommand = Visuals<System.Windows.Controls.Button>(window).Single(button =>
+    System.Windows.Automation.AutomationProperties.GetName(button) == T("Open the folder with the pictures of this video"));
+   Require(folderCommand.IsVisible && folderCommand.Focusable && folderCommand.IsTabStop, "The stills folder action is missing from keyboard navigation.");
    Capture((FrameworkElement)window.Content, Path.Combine(directory, "player-stills.png"));
    await window.StepFramesAsync(1); Require(At(.4), $"One frame forward landed at {window.LastPositionSeconds}.");
    await window.StepFramesAsync(-1); Require(At(.3), $"One frame back landed at {window.LastPositionSeconds}.");

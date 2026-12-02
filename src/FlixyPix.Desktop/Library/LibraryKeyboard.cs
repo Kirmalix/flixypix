@@ -12,7 +12,7 @@ public partial class MainWindow
     private readonly Dictionary<FrameworkElement, IInputElement> _regionFocus = [];
     private int? _keyboardIndex, _keyboardAnchor;
     private readonly SemaphoreSlim _keyboardNavigationGate = new(1);
-    private FrameworkElement[] KeyboardRegions() => new FrameworkElement[] { HeaderBar, Sidebar.IsVisible ? Sidebar : SidebarRail, TagPane.IsVisible ? TagPane : FolderPane, FilterStrip, IsPageView && ActivePage != null ? ActivePage : IsPublicationGroupView && _publicationPage != null ? _publicationPage : IsImageSetView && _setPage != null ? _setPage : IsRoleView && _roleBrowser != null ? _roleBrowser : _view == "home" ? _home : MediaList, DetailsPane.IsVisible ? DetailsPane : DetailsRail }.Where(r => r != null && r.IsVisible).ToArray();
+    private FrameworkElement[] KeyboardRegions() => new FrameworkElement[] { HeaderBar, Sidebar.IsVisible ? Sidebar : SidebarRail, TagPane.IsVisible ? TagPane : FolderPane, FilterStrip.IsVisible || ActiveTagFilters.Children.Count > 0 ? FilterRegion : FilterStrip, IsPageView && ActivePage != null ? ActivePage : IsPublicationGroupView && _publicationPage != null ? _publicationPage : IsImageSetView && _setPage != null ? _setPage : IsRoleView && _roleBrowser != null ? _roleBrowser : _view == "home" ? _home : MediaList, DetailsPane.IsVisible ? DetailsPane : DetailsRail }.Where(r => r != null && r.IsVisible).ToArray();
     private void MoveKeyboardRegion(bool backwards)
     {
         var regions = KeyboardRegions(); if (regions.Length == 0) return;
@@ -84,6 +84,7 @@ public partial class MainWindow
             if (!modifiers.HasFlag(ModifierKeys.Shift)) _keyboardAnchor = target;
             e.Handled = true;
             var selected = SelectedMedia.ToList();
+            CancelPageJump();
             await ScrollToAsync(target); if (navigationVersion != _refreshVersion) return true; MediaList.UpdateLayout();
             if (modifiers.HasFlag(ModifierKeys.Shift) && _window is { } window)
             {

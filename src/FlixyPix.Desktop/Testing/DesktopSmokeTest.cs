@@ -55,7 +55,7 @@ public partial class MainWindow
         static string AllFoldersCount(object? tree) => (tree as IEnumerable<BrowseNode>)?.FirstOrDefault()?.Count.Trim() ?? "";
         Require(AllFoldersCount(Folders.ItemsSource) == "6", $"The folder tree did not count the media ({AllFoldersCount(Folders.ItemsSource)}).");
         var countsBefore = _repository.GetPreferences().General;
-        _repository.SaveGeneralPreferences(countsBefore with { ShowFolderCounts = false }); await RefreshAsync();
+        _repository.SaveGeneralPreferences(countsBefore with { ShowFolderCounts = false }); await RefreshAsync(); await _lastRefresh;
         Require(AllFoldersCount(Folders.ItemsSource) == "", "Switching folder counts off did not remove them.");
         _repository.SaveGeneralPreferences(countsBefore); await RefreshAsync();
         // Exercise the actual desktop import path with a synthetic encoded video.
@@ -197,9 +197,10 @@ public partial class MainWindow
                 Require(Near(), $"The end of a drag did not seek there ({_videoWindow.LastPositionSeconds:0.##} instead of {clicked:0.##} s).");
                 await Task.Delay(1100);
                 _videoWindow.PointerPressed = () => System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed;
+                var playerScheme = Theme.Mode;
                 Theme.Apply(ColorScheme.Light); await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                 Capture((FrameworkElement)_videoWindow.Content, Path.Combine(directory, "embedded-player-light.png"));
-                Theme.Apply(ColorScheme.Dark);
+                Theme.Apply(playerScheme);
                 // Player settings must take effect, not only be stored.
                 Require(_videoWindow.KeepsAwake && SleepGuard.Active, "Playback did not keep the display awake.");
                 var hwdec = await _player!.GetTextPropertyAsync("hwdec");
@@ -397,6 +398,7 @@ public partial class MainWindow
          "Cancelling a library switch left pending state.");
         Require(_repository.GetMetadataDrafts().Any(d => d.MediaId == Selected!.Id), "Pending edit was not persisted for crash recovery.");
         EditReleaseDate.Text = "invalid-date";
+        Require(ReleaseDateError.IsVisible || ReleaseDateError.Visibility == Visibility.Visible, "Invalid release date has no field feedback.");
         Require(!ResolveDetailsDrafts(MessageBoxResult.Yes), "Invalid draft date was saved.");
         Require(_repository.GetMedia(first.Id)!.Description != "Draft saved on close", "Invalid draft partially changed metadata.");
         EditReleaseDate.Text = "";
@@ -662,8 +664,25 @@ public partial class MainWindow
         await GoToPageAsync(3);
         Require(_visibleFirst == 2 * PageSize && CurrentPage == 3 && PagerBar.Visibility == Visibility.Visible && PageLabel.Text == T("{0:N0}–{1:N0} of {2:N0}", 2 * PageSize + 1, Math.Min(3 * PageSize, _total), _total),
          $"Page 3 did not start at {2 * PageSize} (first {_visibleFirst}, label {PageLabel.Text}).");
+        PageInput.Text = "0";
+        await SubmitPageInputAsync();
+        Require(PageInputError.Visibility == Visibility.Visible && CurrentPage == 3, "Out-of-range page input silently navigated or showed no validation.");
+        ResetPageInput();
+        var editor = PageInput;
+        var pageCount = PageCount;
+        var extra = new MediaItem { Title = "zzz pager count fixture", Path = Path.Combine(fixtureDirectory, "pager-count-fixture.png"), Kind = MediaKind.Image };
+        var removed = pagingItems[^1];
+        var added = total % PageSize != 0;
+        if (added) _repository.Upsert(extra);
+        else _repository.Delete(removed.Id);
+        await RefreshAsync(); await GoToPageAsync(3);
+        Require(PageCount == pageCount && _total != total && PageLabel.Text == T("{0:N0}–{1:N0} of {2:N0}", 2 * PageSize + 1, Math.Min(3 * PageSize, _total), _total)
+            && ReferenceEquals(editor, PageInput), "Changing the total left a stale page range or replaced the page editor.");
+        if (added) _repository.Delete(extra.Id);
+        else _repository.Upsert(removed);
+        await RefreshAsync();
         await GoToPageAsync(PageCount);
-        Require(CurrentPage == PageCount && _visibleLast == total - 1, "The last page did not show the end of the result.");
+        Require(CurrentPage == PageCount && _visibleLast == total - 1, $"The last page did not show the end of the result (page {CurrentPage}/{PageCount}, visible {_visibleFirst}–{_visibleLast}, total {total}, window {_windowStart}).");
         Require(RowsPerPage(160, 100) == 2 && RowsPerPage(150, 100) == 2 && RowsPerPage(140, 100) == 1 && RowsPerPage(30, 100) == 1 && RowsPerPage(300, 100) == 3, "A row at least half in view does not count for the page.");
         Require(PageNumbers(1, 1).SequenceEqual([1]) && PageNumbers(5, 9).SequenceEqual([1, 0, 4, 5, 6, 0, 9]) && PageNumbers(3, 9).SequenceEqual([1, 2, 3, 4, 0, 9]),
          "Page numbers are not abbreviated as expected.");
@@ -673,15 +692,16 @@ public partial class MainWindow
         // retains its shadow while the physical pointer is still over the element.
         var hovered = Enumerable.Range(0, MediaList.Items.Count).Select(MediaList.ItemContainerGenerator.ContainerFromIndex)
          .OfType<System.Windows.Controls.ListBoxItem>().First(item => !item.IsMouseOver);
+        var hitPosition = hovered.TranslatePoint(new Point(), MediaList);
         hovered.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0) { RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent });
         await Task.Delay(400);
-        Require(Motion.IsLifted(hovered) && hovered.RenderTransform is TranslateTransform { Y: var lifted } && lifted == -Motion.LiftFor(hovered), "The tile did not lift under the pointer.");
+        Require(hovered.TranslatePoint(new Point(), MediaList) == hitPosition, "Hover moved the tile hit area.");
         // The shadow lies under the tile: an effect on the tile itself would draw pictures and text through a picture of them, blurred.
         Require(hovered.Effect == null && Motion.Shade(hovered) is { Effect: System.Windows.Media.Effects.DropShadowEffect, Visibility: Visibility.Visible }, "The lifted tile casts no shadow of its own under it.");
         Capture(RootContent, Path.Combine(directory, "desktop-hover-lift.png"));
         hovered.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0) { RoutedEvent = System.Windows.Input.Mouse.MouseLeaveEvent });
         await Task.Delay(400);
-        Require(hovered.RenderTransform is TranslateTransform { Y: 0 } && Motion.Shade(hovered) is { Effect: null, Visibility: Visibility.Collapsed }, "The tile did not settle after the pointer left.");
+        Require(hovered.TranslatePoint(new Point(), MediaList) == hitPosition && Motion.Shade(hovered) is { Effect: null, Visibility: Visibility.Collapsed }, "The tile did not settle after the pointer left.");
         // Every tile shows its stars, rated or not; a click rates that medium, the same star again removes the rating.
         var starTile = (System.Windows.Controls.ListBoxItem)MediaList.ItemContainerGenerator.ContainerFromIndex(1); var starCard = (MediaCard)starTile.DataContext; var starId = starCard.Item.Id; var ratedBefore = starCard.Item.Rating;
         var stars = Visuals<TileRating>(starTile).Single();
@@ -711,6 +731,15 @@ public partial class MainWindow
         Require(!SidebarExpanded && SidebarRail.IsVisible && !DetailsExpanded && DetailsColumn.Width.Value == RailWidth && !_settings.SidebarCollapsed && !_settings.DetailsCollapsed,
          "A narrow window did not adapt its columns.");
         Capture(RootContent, Path.Combine(directory, "desktop-narrow.png"));
+        foreach (var (testWidth, scale) in new[] { (820d, 1.5), (1000d, 1.25) })
+        {
+            Width = testWidth; InterfaceScaling.Apply(scale);
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Require(HeaderJobs.Visibility == Visibility.Collapsed && HeaderCatalog.Visibility == Visibility.Collapsed && SearchBox.ActualWidth >= 160,
+             $"The search is crowded at {Width} DIP and scale {scale} (width {SearchBox.ActualWidth}).");
+            Capture(RootContent, Path.Combine(directory, $"compact-search-{testWidth}.png"));
+        }
+        InterfaceScaling.Apply(1);
         Width = Math.Max(1300, oldWidth); await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         Require(SidebarExpanded && DetailsExpanded && DetailsColumn.Width.Value == _settings.DetailsWidth, "The wide window did not restore sidebar and details.");
         Width = oldWidth; WindowState = oldState; await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
@@ -963,6 +992,7 @@ public partial class MainWindow
         Require(Theme.Mode == ColorScheme.Light, "Closing the settings without changes altered the scheme.");
         Theme.Apply(ColorScheme.Dark); await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         Require(Theme.IsDark && text.Color == Theme.Color("Text", true), "Dark scheme was not restored.");
+        Theme.Apply(schemeBefore);
     }
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {

@@ -88,7 +88,6 @@
     "one": " · 1 neuer Tag",
     "other": " · {0:N0} neue Tags"
   },
-  " · {0:N0} not in this view": " · {0:N0} nicht in dieser Ansicht",
   " · {0:N0} unreadable": {
     "one": " · 1 unlesbar",
     "other": " · {0:N0} unlesbar"
@@ -199,6 +198,8 @@
     "one": "Etwa 1 Bild in voller Auflösung",
     "other": "Etwa {0:N0} Bilder in voller Auflösung"
   },
+  "Deselect marked items": "Markierte abwählen",
+  "Selection outside the loaded results": "Auswahl außerhalb der geladenen Ergebnisse",
   "about {0} minutes": {
     "one": "etwa 1 Minute",
     "other": "etwa {0} Minuten"
@@ -564,6 +565,8 @@
   "Choose a single database file …": "Nur eine Datenbankdatei wählen …",
   "Choose an A–B range within the video, with B after A.": "Wähle einen A–B-Bereich innerhalb des Videos, bei dem B nach A liegt.",
   "Choose an existing export folder.": "Wähle einen vorhandenen Exportordner.",
+  "Choose a job type to add it to the queue.": "Wähle einen Auftragstyp, um ihn in die Warteschlange einzureihen.",
+  "Choose a source file to add a media job.": "Wähle eine Quelldatei, um einen Medienauftrag anzulegen.",
   "Choose an item": "Wähle ein Medium aus",
   "Choose another app …": "Andere App wählen …",
   "Choose another program folder …": "Anderen Programmordner wählen …",
@@ -952,6 +955,7 @@
   "Enter or comma: add · arrow keys: choose a suggestion (Ctrl+T)": "Enter oder Komma: hinzufügen · Pfeiltasten: Vorschlag wählen (Strg+T)",
   "Enter plays · Space or Esc closes": "Enter spielt ab · Leertaste oder Esc schließt",
   "Enter the category and tag for the assignment.": "Kategorie und Tag für die Zuordnung eingeben.",
+  "Enter a page from 1 to {0:N0}.": "Eine Seite von 1 bis {0:N0} eingeben.",
   "Enter the folder depth as a whole number.": "Ordnertiefe als ganze Zahl eingeben.",
   "Enter your PIN to get started.": "Gib deine PIN ein, dann kann es losgehen.",
   "Enter: include · Delete: exclude": "Enter: einschließen · Entf: ausschließen",
@@ -1032,7 +1036,6 @@
   "File and quality": "Datei & Qualität",
   "File created": "Datei erstellt",
   "File currently unavailable": "Datei zurzeit nicht erreichbar",
-  "File currently unavailable · reassign under Tools": "Datei zurzeit nicht erreichbar · unter Werkzeuge neu zuordnen",
   "File date": "Dateidatum",
   "File date (age of the item)": "Dateidatum (Alter des Mediums)",
   "File dialogs of FlixyPix add nothing to “Recent” and to the jump list of the taskbar; existing entries of FlixyPix are removed. Programs under “Open with” keep their own lists.": "Dateidialoge von FlixyPix tragen nichts unter „Zuletzt verwendet“ und in die Sprungliste der Taskleiste ein; vorhandene Einträge von FlixyPix werden entfernt. Programme unter „Öffnen mit“ führen eigene Listen.",
@@ -3674,6 +3677,7 @@
   "{0:N0} of {1:N0} records selected.": "{0:N0} von {1:N0} Datensätzen ausgewählt.",
   "{0:N0} of {1:N0} video thumbnails in “{2}” recreated": "{0:N0} von {1:N0} Video-Vorschaubildern in „{2}“ neu erzeugt",
   "{0:N0} of {1:N0} video thumbnails recreated": "{0:N0} von {1:N0} Video-Vorschaubildern neu erzeugt",
+  "{0:N0} outside the loaded results": "{0:N0} außerhalb des Ausschnitts",
   "{0:N0} path changes · {1:N0} conflicts": "{0:N0} Pfadänderungen · {1:N0} Konflikte",
   "{0:N0} pictures": {
     "one": "1 Bild",

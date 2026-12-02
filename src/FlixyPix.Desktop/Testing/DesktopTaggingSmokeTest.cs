@@ -114,8 +114,9 @@ public partial class MainWindow
   ApplyViewState(new ViewState()); await _lastRefresh;
   // Organize: queues with their counts; a queue for tagging opens at its first medium in tag mode, and its progress shows.
   await NavigateAreaAsync("order"); await _lastRefresh; await Idle(); await Task.Delay(300); await Idle();
-  Require(_view == "order" && QueueCounts.ContainsKey("untagged") && QueueCounts.ContainsKey("unrated") && _queueCards!.Children.Count == WorkQueues().Count && !MediaList.IsVisible && !DetailsPane.IsVisible, "The organize page is wrong.");
+  Require(_view == "order" && QueueCounts.ContainsKey("untagged") && QueueCounts.ContainsKey("unrated") && _queueCards!.Children.Count == WorkQueues().Count(queue => queue.List != null) && _organizeTools!.Children.Count == WorkQueues().Count(queue => queue.List == null) && !MediaList.IsVisible && !DetailsPane.IsVisible, "The organize page is wrong.");
   Require(Logicals<RadioButton>(NavItems).Single(n => (string)n.Tag == "order").IsChecked == true, "The bar did not mark the organize page.");
+  Require(Logicals<RadioButton>(SidebarRail).Single(n => n.IsChecked == true).Tag as string == "order", "The compact bar did not mark the organize page.");
   await Idle(); Capture(RootContent, Path.Combine(directory, "desktop-order.png"));
   var untagged = _repository.Upsert(new MediaItem { Title = "Queue fixture", Path = Path.Combine(directory, "queue-fixture.mp4"), Kind = MediaKind.Video });
   // The media kind narrows the queues on the page and stays when a queue runs.
@@ -153,6 +154,7 @@ public partial class MainWindow
   InterfaceScaling.Apply(1.25); Require(((FrameworkElement)Content).LayoutTransform is System.Windows.Media.ScaleTransform { ScaleX: 1.25 }, "The interface size did not reach the window.");
   await Idle(); Capture(this, Path.Combine(directory, "desktop-size-125.png"));
   Require(InterfaceScaling.Step(1) == 1.4 && InterfaceScaling.Step(-1) == 1.1 && InterfaceScaling.Step(0) == 1, "The interface size steps are wrong.");
+  Require(HeaderJobs.Visibility == Visibility.Collapsed || ActualWidth / InterfaceScaling.Current >= 1100, "Compact header left the secondary actions in the search bar.");
   InterfaceScaling.Apply(1); Require(((FrameworkElement)Content).LayoutTransform is not System.Windows.Media.ScaleTransform, "The interface size did not return to normal.");
   // A multi-selection is stated at the grid and can be cleared there.
   MediaList.SelectedItems.Clear(); foreach (var card in MediaList.Items.Cast<MediaCard>().Take(2)) MediaList.SelectedItems.Add(card); await Idle();

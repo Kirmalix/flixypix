@@ -122,9 +122,6 @@ public partial class MainWindow
             var counted = await Task.Run(() => atoms.Select(a => (a.Label, a.Without, Count: _repository.CountMedia(a.Without.ToQuery(now), token))).Where(a => a.Count > 0).OrderByDescending(a => a.Count).Take(3).ToList(), token);
             if (_closing || FilterKey(CaptureViewState()) != FilterKey(state) || counted.Count == 0) return;
             EmptyRelax.Children.Clear();
-            var intro = new TextBlock { Text = T("One filter less helps:"), Width = 560, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
-            intro.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-            EmptyRelax.Children.Add(intro);
             foreach (var (label, without, count) in counted)
             {
                 var button = new Button { Style = (Style)FindResource("FilterChip"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(4, 0, 4, 6),

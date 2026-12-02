@@ -73,6 +73,11 @@ public partial class MainWindow
  {
   // Both limits were chosen at 100 %; a larger interface has less room in the same window.
   var roomWidth = ActualWidth / InterfaceScaling.Current;
+  var secondaryActions = roomWidth < DetailsFoldWidth ? Visibility.Collapsed : Visibility.Visible;
+  if (secondaryActions == Visibility.Collapsed &&
+      (HeaderJobs.IsKeyboardFocusWithin || HeaderCatalog.IsKeyboardFocusWithin || HeaderSettings.IsKeyboardFocusWithin))
+   ApplicationMenuButton.Focus();
+  HeaderJobs.Visibility = HeaderCatalog.Visibility = HeaderSettings.Visibility = secondaryActions;
   var sidebarNarrow = roomWidth < SidebarFoldWidth;
   if (sidebarNarrow && !_sidebarAutoFolded && SidebarExpanded) { _sidebarAutoFolded = true; SetSidebar(false); }
   else if (!sidebarNarrow && _sidebarAutoFolded) { _sidebarAutoFolded = false; SetSidebar(!_settings.SidebarCollapsed); }

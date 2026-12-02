@@ -51,7 +51,6 @@
      <DockPanel LastChildFill="True">
       <Button x:Name="FilterButton" DockPanel.Dock="Left" Click="FilterButtonClicked" VerticalAlignment="Center" Margin="3,3,4,3" Padding="9,4" FontSize="12" ToolTip="{local:T 'Show or hide the filter bar'}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE71C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,1,7,0"/><TextBlock x:Name="FilterButtonText" Text="{local:T 'Filter'}"/></StackPanel></Button>
       <Button Content="&#xE711;" Click="ClearSearch" DockPanel.Dock="Right" Margin="0,0,3,0" Padding="7" FontSize="11" ToolTip="{local:T 'Clear search (Esc)'}" AutomationProperties.Name="{local:T 'Clear search'}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource IconButton}"><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Button.Style></Button>
-      <WrapPanel x:Name="ActiveTagFilters" DockPanel.Dock="Left" VerticalAlignment="Center"/>
       <Grid>
        <TextBox x:Name="SearchBox" TextChanged="SearchChanged" KeyDown="SearchKeyDown" Margin="0" Padding="4,7,4,7" Background="Transparent" BorderThickness="0" ToolTip="{local:T 'Search titles, file paths and tags (Ctrl+F). Enter turns #tag, -#tag, ★4 and type:video into filters.'}" AutomationProperties.Name="{local:T 'Search items'}"/>
        <TextBlock Text="{local:T 'Search titles, tags or file paths'}" IsHitTestVisible="False" Foreground="{DynamicResource Subtle}" VerticalAlignment="Center" Margin="7,0,0,0"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
@@ -62,11 +61,10 @@
      <Border x:Name="SuggestFrame" Margin="0,4,12,12" Padding="6" CornerRadius="8" BorderThickness="1" MinWidth="320" Background="{DynamicResource PopupBackground}" BorderBrush="{DynamicResource PopupBorder}"><StackPanel x:Name="SuggestList"/></Border>
     </Popup>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-     <Button Click="SyncFoldersClicked" Content="{local:T 'Sync folders'}" ToolTip="{local:T 'Media folders'}" Margin="0,0,8,0"/>
      <Button Click="AddMenu" Style="{StaticResource Primary}" Margin="0,0,10,0" ToolTip="{local:T 'Import files, folders or archives (Ctrl+O: files)'}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="{local:T 'Add'}"/><TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="9" Margin="8,1,0,0"/></StackPanel></Button>
-     <Button Content="&#xE9D5;" Click="QueueClicked" Style="{StaticResource IconButton}" ToolTip="{local:T 'Media jobs'}" AutomationProperties.Name="{local:T 'Media jobs'}"/>
-     <Button Content="&#xE8F1;" Click="CatalogMenu" Style="{StaticResource IconButton}" ToolTip="{local:T 'Catalog: backup, export, import, encryption'}" AutomationProperties.Name="{local:T 'Catalog'}"/>
-     <Button Content="&#xE713;" Click="Settings" Style="{StaticResource IconButton}" ToolTip="{local:T 'Settings'}" AutomationProperties.Name="{local:T 'Settings'}"/><Button x:Name="ApplicationMenuButton" Click="ApplicationMenuClicked" Margin="8,0,0,0" ToolTip="F10"><StackPanel Orientation="Horizontal"><TextBlock Text="{local:T 'Menu'}"/><TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="9" Margin="7,0,0,0"/></StackPanel></Button>
+     <Button x:Name="HeaderJobs" Content="&#xE9D5;" Click="QueueClicked" Style="{StaticResource IconButton}" ToolTip="{local:T 'Media jobs'}" AutomationProperties.Name="{local:T 'Media jobs'}"/>
+     <Button x:Name="HeaderCatalog" Content="&#xE8F1;" Click="CatalogMenu" Style="{StaticResource IconButton}" ToolTip="{local:T 'Catalog: backup, export, import, encryption'}" AutomationProperties.Name="{local:T 'Catalog'}"/>
+     <Button x:Name="HeaderSettings" Content="&#xE713;" Click="Settings" Style="{StaticResource IconButton}" ToolTip="{local:T 'Settings'}" AutomationProperties.Name="{local:T 'Settings'}"/><Button x:Name="ApplicationMenuButton" Click="ApplicationMenuClicked" Margin="8,0,0,0" ToolTip="F10"><StackPanel Orientation="Horizontal"><TextBlock Text="{local:T 'Menu'}"/><TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="9" Margin="7,0,0,0"/></StackPanel></Button>
     </StackPanel>
    </Grid>
   </Border>
@@ -112,14 +110,14 @@
     <Border x:Name="SidebarRail" Grid.RowSpan="2" Visibility="Collapsed" Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource DividerSoft}" BorderThickness="0,0,1,0" Padding="0,12,0,0"><StackPanel HorizontalAlignment="Center">
      <Button Content="&#xE76C;" Click="ToggleSidebarClicked" Style="{StaticResource IconButton}" ToolTip="{local:T 'Unfold the sidebar (Ctrl+B)'}" AutomationProperties.Name="{local:T 'Unfold the sidebar'}"/>
      <Border Height="1" Width="24" Margin="0,6" Background="{DynamicResource Divider}"/>
-     <Button Content="&#xE80F;" Tag="home" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Home'}" AutomationProperties.Name="{local:T 'Home'}"/>
-     <Button Content="&#xF0E2;" Tag="all" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'All items'}" AutomationProperties.Name="{local:T 'All items'}"/>
-     <Button Content="&#xE714;" Tag="Video" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Videos'}" AutomationProperties.Name="{local:T 'Videos'}"/>
-     <Button Content="&#xE91B;" Tag="Image" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Images'}" AutomationProperties.Name="{local:T 'Images'}"/>
-     <Button Content="&#xE8B7;" Tag="folders" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Folders'}" AutomationProperties.Name="{local:T 'Folders'}"/>
-     <Button Content="&#xE716;" Tag="gallery-performers" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Performers'}" AutomationProperties.Name="{local:T 'Performers'}"/>
-     <Button Content="&#xE731;" Tag="gallery-studios" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Studios'}" AutomationProperties.Name="{local:T 'Studios'}"/>
-     <Button Content="&#xE8CB;" Tag="order" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Organize'}" AutomationProperties.Name="{local:T 'Organize'}"/>
+     <RadioButton Content="&#xE80F;" Tag="home" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'Home'}" AutomationProperties.Name="{local:T 'Home'}"/>
+     <RadioButton Content="&#xF0E2;" Tag="all" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'All items'}" AutomationProperties.Name="{local:T 'All items'}"/>
+     <RadioButton Content="&#xE714;" Tag="Video" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'Videos'}" AutomationProperties.Name="{local:T 'Videos'}"/>
+     <RadioButton Content="&#xE91B;" Tag="Image" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'Images'}" AutomationProperties.Name="{local:T 'Images'}"/>
+     <RadioButton Content="&#xE8B7;" Tag="folders" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'Folders'}" AutomationProperties.Name="{local:T 'Folders'}"/>
+     <RadioButton Content="&#xE716;" Tag="gallery-performers" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'Performers'}" AutomationProperties.Name="{local:T 'Performers'}"/>
+     <RadioButton Content="&#xE731;" Tag="gallery-studios" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'Studios'}" AutomationProperties.Name="{local:T 'Studios'}"/>
+     <RadioButton Content="&#xE8CB;" Tag="order" Click="SidebarRailClicked" GroupName="rail" Style="{StaticResource MiniSegment}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,2" ToolTip="{local:T 'Organize'}" AutomationProperties.Name="{local:T 'Organize'}"/>
      <Button Content="&#xE8FD;" Tag="collections" Click="SidebarRailClicked" Style="{StaticResource IconButton}" Margin="0,2" ToolTip="{local:T 'Collections'}" AutomationProperties.Name="{local:T 'Collections'}"/>
     </StackPanel></Border>
     <Thumb x:Name="SidebarResizer" Grid.RowSpan="2" HorizontalAlignment="Right" Width="6" Margin="0,0,-3,0" Cursor="SizeWE" Panel.ZIndex="5" DragDelta="SidebarResizing" DragCompleted="PaneResized" ToolTip="{local:T 'Drag to change the width'}"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Thumb.Template></Thumb>
@@ -195,7 +193,10 @@
       </Grid>
       <TextBlock x:Name="CountLabel" Text="{local:T 'Your library is waiting for its first import'}" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
     </DockPanel>
-     <WrapPanel x:Name="FilterStrip" Grid.Row="1" Margin="0,0,0,10" Visibility="Collapsed" AutomationProperties.Name="{local:T 'Filters'}"/>
+     <StackPanel x:Name="FilterRegion" Grid.Row="1">
+      <WrapPanel x:Name="FilterStrip" Margin="0,0,0,10" Visibility="Collapsed" AutomationProperties.Name="{local:T 'Filters'}"/>
+      <WrapPanel x:Name="ActiveTagFilters" AutomationProperties.Name="{local:T 'Filters'}"/>
+     </StackPanel>
      <StackPanel x:Name="FilterBackingControls" Grid.Row="1" Visibility="Collapsed">
       <ComboBox x:Name="RatingFilter" SelectedIndex="0" SelectionChanged="FilterChanged" ToolTip="{local:T 'Minimum rating'}"><ComboBoxItem Content="{local:T 'All ratings'}"/><ComboBoxItem Content="{local:T '★ and up'}"/><ComboBoxItem Content="{local:T '★★ and up'}"/><ComboBoxItem Content="{local:T '★★★ and up'}"/><ComboBoxItem Content="{local:T '★★★★ and up'}"/><ComboBoxItem Content="★★★★★"/></ComboBox>
       <ComboBox x:Name="CategoryFilter" SelectionChanged="CategoryChanged" ToolTip="{local:T 'Media category'}"/>
@@ -242,7 +243,7 @@
          <local:LoopingClip Source="{Binding PreviewClip}" Stretch="{Binding ThumbnailStretch}"/>
          <Button Panel.ZIndex="20" MaxWidth="180" ToolTip="{Binding StackLabel}" Tag="{Binding StackLabel}" Visibility="{Binding StackVisibility}" Click="ToggleVideoStack" Focusable="False" HorizontalAlignment="Left" VerticalAlignment="Bottom" Padding="6,2" Margin="4"><DockPanel MaxWidth="160"><TextBlock DockPanel.Dock="Left" Text="&#x25B8;" RenderTransformOrigin=".5,.5" local:Motion.TurnTo="{Binding StackAngle}" Margin="0,0,4,0"></TextBlock><TextBlock DockPanel.Dock="Right" Text="{Binding StackCountLabel}" Margin="4,0,0,0"/><TextBlock Text="{Binding StackName}" TextTrimming="CharacterEllipsis"/></DockPanel></Button>
          <ItemsControl ItemsSource="{Binding Badges}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="3,3,0,0" Focusable="False" IsHitTestVisible="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource BadgeFrame}" Margin="3"><TextBlock Text="{Binding}"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-         <Border Style="{StaticResource BadgeFrame}" VerticalAlignment="Top" HorizontalAlignment="Right" Background="#C62828" Visibility="{Binding MissingVisibility}" ToolTip="{local:T 'File currently unavailable · reassign under Tools'}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontWeight="Normal" Margin="0,1.5,4,0"/><TextBlock Text="{local:T 'Missing'}"/></StackPanel></Border>
+         <Border Style="{StaticResource BadgeFrame}" VerticalAlignment="Top" HorizontalAlignment="Right" Background="#C62828" Visibility="{Binding MissingVisibility}"><Border.ToolTip><StackPanel><TextBlock Text="{local:T 'File is currently unavailable'}"/><TextBlock Text="{local:T 'Reassign missing file …'}"/></StackPanel></Border.ToolTip><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontWeight="Normal" Margin="0,1.5,4,0"/><TextBlock Text="{local:T 'Missing'}"/></StackPanel></Border>
          <Border Style="{StaticResource BadgeFrame}" VerticalAlignment="Center" HorizontalAlignment="Right" Background="{DynamicResource Accent}" Visibility="{Binding FinishedVisibility}" ToolTip="{local:T 'Done · stays here until the list is updated'}"><TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontWeight="Normal" Margin="0,1.5"/></Border>
          <Border Style="{StaticResource BadgeFrame}" VerticalAlignment="Bottom" HorizontalAlignment="Left" ToolTip="{Binding KindLabel}"><TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontWeight="Normal" Margin="0,1.5"/></Border>
          <Border VerticalAlignment="Bottom" Height="3" Background="#73000000" Visibility="{Binding TileProgressVisibility}" ToolTip="{Binding ProgressLabel}"><Border Background="{DynamicResource Accent}" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform ScaleX="{Binding Progress}"/></Border.RenderTransform></Border></Border>
@@ -264,23 +265,63 @@
           <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="11" Foreground="{DynamicResource Accent}" Margin="5,0,0,0" Visibility="{Binding WatchLaterVisibility}" ToolTip="{local:T 'Watch later'}"/>
           <TextBlock Text="&#xEB52;" Style="{StaticResource Icon}" FontSize="11" Foreground="{DynamicResource Accent}" Margin="5,0,0,0" Visibility="{Binding FavoriteVisibility}" ToolTip="{local:T 'Favorite'}"/>
           <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" FontSize="11" Foreground="{DynamicResource Accent}" Margin="5,0,0,0" Visibility="{Binding TargetVisibility}" ToolTip="{local:T 'In the target collection (B)'}"/>
-          <local:TileRating Value="{Binding Rating}" Fill="{DynamicResource Gold}" Empty="{DynamicResource StarEmpty}" Margin="6,0,0,0" AutomationProperties.Name="{local:T 'Rating'}"/>
+          <local:TileRating Value="{Binding Rating}" StarSize="11" Fill="{DynamicResource Gold}" Empty="{DynamicResource StarEmpty}" Margin="6,0,0,0" AutomationProperties.Name="{local:T 'Rating'}"/>
          </StackPanel>
-         <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+         <TextBlock Text="{Binding Subtitle}" ToolTip="{Binding Subtitle}" Foreground="{DynamicResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
        </StackPanel>
       </Border>
       <DataTemplate.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter TargetName="overlay" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter TargetName="overlay" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding IsPreviewing}" Value="True"><Setter TargetName="overlay" Property="Background" Value="Transparent"/></DataTrigger><DataTrigger Binding="{Binding IsMissing}" Value="True"><Setter TargetName="thumbnail" Property="Opacity" Value=".4"/></DataTrigger></DataTemplate.Triggers>
      </DataTemplate></ListBox.ItemTemplate></ListBox>
      <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center"><Image x:Name="EmptyLogo" Source="/Assets/flixypix-mark-192.png" Width="96" Height="96" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock x:Name="EmptyGlyph" Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{DynamicResource IconMuted}" FontSize="48" HorizontalAlignment="Center" Visibility="Collapsed"/><TextBlock x:Name="EmptyTitle" Text="{local:T 'Room for your memories'}" FontSize="20" Margin="0,16,0,8" HorizontalAlignment="Center"/><TextBlock x:Name="EmptyText" Text="{local:T 'Import a folder or drag files here.
-Images, videos and music stay where they are.'}" TextAlignment="Center" Foreground="{DynamicResource Muted}" LineHeight="23"/><Button x:Name="EmptyReset" Content="{local:T 'Remove all filters'}" Click="ResetFiltersClicked" Style="{StaticResource Primary}" HorizontalAlignment="Center" Margin="0,18,0,0" Visibility="Collapsed"/><WrapPanel x:Name="EmptyRelax" HorizontalAlignment="Center" Margin="0,12,0,0" MaxWidth="560" Visibility="Collapsed"/><StackPanel x:Name="FirstRunActions" Margin="0,22,0,0" HorizontalAlignment="Center"><TextBlock Text="{local:T 'Did you use EazyFlixPix 4?'}" HorizontalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/><Button Content="{local:T 'Import EazyFlixPix library …'}" Click="ImportOriginalDatabaseClicked" Style="{StaticResource Primary}" HorizontalAlignment="Center" ToolTip="{local:T 'Imports items, tags, ratings, scenes, bookmarks and collections into a new library. The original database stays unchanged.'}"/></StackPanel></StackPanel>
+Images, videos and music stay where they are.'}" TextAlignment="Center" Foreground="{DynamicResource Muted}" LineHeight="23"/><Button x:Name="EmptyReset" Content="{local:T 'Remove all filters'}" Click="ResetFiltersClicked" Style="{StaticResource Primary}" HorizontalAlignment="Center" Margin="0,18,0,0" Visibility="Collapsed"/><StackPanel Margin="0,12,0,0" MaxWidth="560" Visibility="{Binding Visibility, ElementName=EmptyRelax}">
+      <TextBlock Text="{local:T 'One filter less helps:'}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="4,0,4,8"/>
+      <WrapPanel x:Name="EmptyRelax" Visibility="Collapsed"/>
+     </StackPanel><StackPanel x:Name="FirstRunActions" Margin="0,22,0,0" HorizontalAlignment="Center"><TextBlock Text="{local:T 'Did you use EazyFlixPix 4?'}" HorizontalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="0,0,0,8"/><Button Content="{local:T 'Import EazyFlixPix library …'}" Click="ImportOriginalDatabaseClicked" Style="{StaticResource Primary}" HorizontalAlignment="Center" ToolTip="{local:T 'Imports items, tags, ratings, scenes, bookmarks and collections into a new library. The original database stays unchanged.'}"/></StackPanel></StackPanel>
     </Grid>
     <StackPanel Grid.Row="4">
-    <Border x:Name="SelectionBar" Background="{DynamicResource ChipApplied}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" Visibility="Collapsed"><DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="{local:T 'Tag mode'}" Click="SelectionTagModeClicked" Style="{StaticResource Primary}" Padding="10,4" Margin="0,0,6,0" ToolTip="{local:T 'Tag mode (T): tag with one hand and move on with the arrow keys'}"/><Button Content="{local:T 'Add to collection'}" Click="SelectionCollectionClicked" Padding="10,4" Margin="0,0,6,0"/><Button Content="{local:T 'More'}" Click="SelectionMoreClicked" Padding="10,4" Margin="0,0,6,0"/><Button Content="{local:T 'Clear selection'}" Click="ClearSelectionClicked" Style="{StaticResource Quiet}" VerticalAlignment="Center"/></StackPanel><TextBlock x:Name="SelectionBarText" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel></Border>
-    <DockPanel x:Name="PagerBar" Margin="0,8,0,0" Visibility="Collapsed">
-     <StackPanel x:Name="PagerButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
-     <TextBlock x:Name="PageLabel" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
-    </DockPanel>
+    <Border x:Name="SelectionBar" Background="{DynamicResource ChipApplied}" CornerRadius="8" Padding="12,8" Margin="0,8,0,0" Visibility="Collapsed">
+     <StackPanel>
+      <WrapPanel>
+       <TextBlock x:Name="SelectionBarText" FontWeight="SemiBold" Margin="0,0,10,4" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+       <Button x:Name="SelectionOutside" Click="ToggleOutsideSelection" Visibility="Collapsed" Padding="8,4" ToolTip="{local:T 'Selection outside the loaded results'}"/>
+       <Button Content="{local:T 'Tag mode'}" Click="SelectionTagModeClicked" Style="{StaticResource Primary}" Padding="10,4" ToolTip="{local:T 'Tag mode (T): tag with one hand and move on with the arrow keys'}"/>
+       <Button Content="{local:T 'Add to collection'}" Click="SelectionCollectionClicked" Padding="10,4"/>
+       <Button Content="{local:T 'More'}" Click="SelectionMoreClicked" Padding="10,4"/>
+       <Button Content="&#xE711;" Click="ClearSelectionClicked" Style="{StaticResource IconButton}" Padding="8,4" Margin="0,0,0,6" FontSize="12"
+        ToolTip="{local:T 'Clear selection'}" AutomationProperties.Name="{local:T 'Clear selection'}"/>
+      </WrapPanel>
+      <StackPanel x:Name="OutsideSelectionPanel" Visibility="Collapsed" Margin="0,2,0,6">
+       <ListBox x:Name="OutsideSelectionList" SelectionMode="Extended" MaxHeight="128" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{local:T 'Selection outside the loaded results'}">
+        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/></DataTemplate></ListBox.ItemTemplate>
+       </ListBox>
+       <Button Content="{local:T 'Deselect marked items'}" Click="DeselectOutsideItems" Margin="0,4,0,0" HorizontalAlignment="Left">
+        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=OutsideSelectionList}" Value="-1"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Button.Style>
+       </Button>
+      </StackPanel>
+     </StackPanel>
+    </Border>
+    <Border x:Name="PagerBar" Margin="0,8,0,0" Padding="10,5" Visibility="Collapsed" SizeChanged="PagerSizeChanged"
+     Background="{DynamicResource ChromeBackground}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
+     <StackPanel>
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <StackPanel x:Name="PageNumberButtons" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed"/>
+        <Button x:Name="PreviousPage" Click="PreviousPageClicked" Content="&#xE76B;" Style="{StaticResource IconButton}" Padding="7" ToolTip="{local:T 'Previous page (Page↑)'}" AutomationProperties.Name="{local:T 'Previous page (Page↑)'}"/>
+        <TextBlock Text="{local:T 'Page'}" VerticalAlignment="Center" Margin="5,0"/>
+        <TextBox x:Name="PageInput" MinWidth="42" Margin="0" Padding="5,3" HorizontalContentAlignment="Center" Typography.NumeralAlignment="Tabular"
+         GotKeyboardFocus="PageInputFocused" LostKeyboardFocus="PageInputUnfocused" PreviewKeyDown="PageInputKeyDown" AutomationProperties.Name="{local:T 'Page'}"/>
+        <TextBlock x:Name="PageTotal" VerticalAlignment="Center" Margin="5,0" Foreground="{DynamicResource Muted}" Typography.NumeralAlignment="Tabular"/>
+        <Button x:Name="NextPage" Click="NextPageClicked" Content="&#xE76C;" Style="{StaticResource IconButton}" Padding="7" ToolTip="{local:T 'Next page (Page↓)'}" AutomationProperties.Name="{local:T 'Next page (Page↓)'}"/>
+       </StackPanel>
+       <Grid Margin="0,0,6,0">
+        <TextBlock x:Name="PageLabel" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular"/>
+        <TextBlock x:Name="PageInputError" Visibility="Collapsed" VerticalAlignment="Center" Foreground="{DynamicResource Error}" FontSize="12"
+         TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite"/>
+       </Grid>
+      </DockPanel>
+     </StackPanel>
+    </Border>
     </StackPanel>
    </Grid>
    <!-- Beside the media, not in them: the page behind it steps back while it shows. -->
@@ -291,14 +332,20 @@ Images, videos and music stay where they are.'}" TextAlignment="Center" Foregrou
     <TextBlock x:Name="SelectedName" Text="{local:T 'Choose an item'}" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,4" TextWrapping="Wrap"/>
     <StackPanel x:Name="SingleDetailsTop"><TextBox x:Name="EditTitle" Style="{StaticResource InlineTitle}" ToolTip="{local:T 'Title · click to edit, Ctrl+S saves'}" AutomationProperties.Name="{local:T 'Title'}"/></StackPanel>
     <TextBlock x:Name="MetadataLabel" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <Button x:Name="InspectorRelink" Click="InspectorRelinkClicked" Style="{StaticResource Primary}" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,0,0,12"
+     AutomationProperties.Name="{local:T 'Reassign missing file …'}"><TextBlock Text="{local:T 'Reassign missing file …'}" TextWrapping="Wrap"/></Button>
+    <Button x:Name="DetailsOutsideSelection" Click="ToggleOutsideSelection" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,0,0,12"
+     ToolTip="{local:T 'Selection outside the loaded results'}"><TextBlock x:Name="DetailsOutsideSelectionLabel" TextWrapping="Wrap"/></Button>
     </StackPanel><ScrollViewer x:Name="DetailsScroll" VerticalScrollBarVisibility="Auto"><StackPanel Margin="18,0,18,16">
     <DockPanel Margin="0,0,0,10">
      <Button DockPanel.Dock="Right" Content="&#xE712;" Click="ToolsMenu" Style="{StaticResource IconButton}" Background="{DynamicResource ButtonBackground}" ToolTip="{local:T 'Tools: information, thumbnails, processing, file management'}" AutomationProperties.Name="{local:T 'Tools'}"/>
-     <Button Click="PlaySelected" Style="{StaticResource Primary}" Margin="0,0,6,0" ToolTip="{local:T 'Open (Enter)'}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="{local:T 'Open'}"/></StackPanel></Button>
+     <Button x:Name="InspectorOpen" Click="PlaySelected" Style="{StaticResource Primary}" Margin="0,0,6,0" ToolTip="{local:T 'Open (Enter)'}" AutomationProperties.Name="{local:T 'Open'}">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="{local:T 'Open'}"/></StackPanel>
+     </Button>
      <StackPanel x:Name="SingleActions" Orientation="Horizontal"><CheckBox x:Name="EditFavorite" Style="{StaticResource IconToggle}" Content="&#xEB51;" Tag="&#xEB52;" Click="FavoriteClicked" ToolTip="{local:T 'Pin as favorite, in addition to the rating'}" AutomationProperties.Name="{local:T 'Pin favorite'}"/><CheckBox x:Name="EditWatchLater" Style="{StaticResource IconToggle}" Content="&#xE823;" Tag="&#xE823;" Click="WatchLaterClicked" ToolTip="{local:T 'Watch later'}" AutomationProperties.Name="{local:T 'Watch later'}"/><Button x:Name="EditOCounter" Click="OCounterClicked" Style="{StaticResource Quiet}" Padding="8,4" Margin="2,0,0,0" ToolTip="{local:T 'O counter: a click adds one, the right mouse button takes the last one back'}" AutomationProperties.Name="{local:T 'O counter'}"/></StackPanel>
      <Border/>
     </DockPanel>
-    <StackPanel x:Name="SingleRating" Margin="0,0,0,8"><local:RatingPicker x:Name="EditRating" AutomationProperties.Name="{local:T 'Rating'}"/></StackPanel>
+    <StackPanel x:Name="SingleRating" Margin="0,0,0,12" SizeChanged="InspectorRatingSizeChanged"><TextBlock Text="{local:T 'Rating'}" Style="{StaticResource Section}" Margin="0,0,0,4"/><local:RatingPicker x:Name="EditRating" AutomationProperties.Name="{local:T 'Rating'}"/></StackPanel>
     <StackPanel x:Name="DetailsEditActions" Margin="0,0,0,8">
      <TextBlock x:Name="DetailsDraftState" Foreground="{DynamicResource Brand}" Margin="0,0,0,4"/>
      <WrapPanel><Button x:Name="DetailsSave" ToolTip="{local:T 'Save title, category and description (Ctrl+S). Rating, favorite and tags are saved immediately.'}" Content="{local:T 'Save'}" Click="SaveDetails" Style="{StaticResource Primary}" Margin="0,0,6,0"/><Button x:Name="DetailsReload" Visibility="Collapsed" Content="{local:T 'Reload saved values'}" Click="ReloadDetails" Margin="0,0,6,0"/><Button x:Name="DetailsDiscard" Content="{local:T 'Discard changes'}" Click="DiscardDetails"/></WrapPanel>
@@ -317,10 +364,11 @@ Images, videos and music stay where they are.'}" TextAlignment="Center" Foregrou
     <StackPanel x:Name="SingleDetailsBottom" Margin="0,8,0,0">
      <StackPanel x:Name="DetailsFieldsPart">
      <TextBlock Text="{local:T 'DETAILS'}" Style="{StaticResource Section}" Margin="0,10,0,6"/>
-     <TextBlock Text="{local:T 'Media category'}" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBox x:Name="EditCategory" Margin="0,4,0,4"/>
-     <TextBlock Text="{local:T 'Release date'}" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBox x:Name="EditReleaseDate" Margin="0,4,0,4" AutomationProperties.Name="{local:T 'Release date'}" ToolTip="{local:T 'When the item was released or recorded; the age of performers at recording counts from it, otherwise from the file date.'}"/>
+     <TextBlock Text="{local:T 'Media category'}" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBox x:Name="EditCategory" Margin="0,4,0,4" AutomationProperties.Name="{local:T 'Media category'}"/>
+     <TextBlock Text="{local:T 'Release date'}" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBox x:Name="EditReleaseDate" Margin="0,4,0,4" AutomationProperties.Name="{local:T 'Release date'}" AutomationProperties.HelpText="{Binding Text, ElementName=ReleaseDateError}" ToolTip="{local:T 'When the item was released or recorded; the age of performers at recording counts from it, otherwise from the file date.'}"/>
+     <TextBlock x:Name="ReleaseDateError" Visibility="Collapsed" Foreground="{DynamicResource Error}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
      <Button Content="{local:T 'Edit tags by category …'}" Click="EditCategorizedTags" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-6,0,0,8" FontSize="12"/>
-     <TextBlock Text="{local:T 'Description'}" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBox x:Name="EditDescription" AcceptsReturn="True" TextWrapping="Wrap" Height="70" VerticalScrollBarVisibility="Auto"/>
+     <TextBlock Text="{local:T 'Description'}" Foreground="{DynamicResource Muted}" FontSize="12"/><TextBox x:Name="EditDescription" AutomationProperties.Name="{local:T 'Description'}" AcceptsReturn="True" TextWrapping="Wrap" Height="70" VerticalScrollBarVisibility="Auto"/>
 
      </StackPanel>
      <StackPanel x:Name="DetailsScenesPart">

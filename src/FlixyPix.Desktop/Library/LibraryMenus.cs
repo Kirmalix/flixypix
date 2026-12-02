@@ -19,9 +19,11 @@ public partial class MainWindow
  private ContextMenu OpenMenu(UIElement? target, (string Label, Action Action)[] actions) => Menus.Open(target, Specs(actions), MenuFailed);
  private static IEnumerable<MenuSpec> Specs(IEnumerable<(string Label, Action Action)> actions) => actions.Select(a => MenuSpec.Command(a.Label, a.Action));
  /// <summary>The catalog menu leads into the areas of the database management, the one place for its tools.</summary>
- private void CatalogMenu(object sender, RoutedEventArgs e) => MenuBelow(sender, (T("Database management …"), () => ShowDatabase()),
+ private void CatalogMenu(object sender, RoutedEventArgs e) => OpenMenu((UIElement)sender, CatalogActions());
+ private (string Label, Action Action)[] CatalogActions() =>
+ [ (T("Database management …"), () => ShowDatabase()),
   (T("Libraries …"), ManageLibraries), (T("Check and repair …"), () => ShowDatabase(RepairSection)), (T("Backup …"), () => ShowDatabase(BackupSection)),
-  (T("Import and export …"), () => ShowDatabase(TransferSection)), (T("Legacy data …"), () => ShowDatabase(LegacySection)), (T("About FlixyPix"), ShowAbout));
+  (T("Import and export …"), () => ShowDatabase(TransferSection)), (T("Legacy data …"), () => ShowDatabase(LegacySection)), (T("About FlixyPix"), ShowAbout)];
  private void ShowAbout()=>new HelpWindow(this,T("About FlixyPix"),[("FlixyPix",AppVersion),(T("Technical information"),TechnicalInformation()),(T("Licenses"),"GPL-3.0-or-later · THIRD-PARTY-NOTICES.md"),(T("Project website"),ProductIdentity.ProjectUrl)]).ShowDialog();
  private void ExportCatalog() { var picker = new SaveFileDialog { AddToRecent = Privacy.AddToRecent, Title = T("Export catalog"), Filter = T("JSON catalog|*.json"),
   FileName = "FlixyPix-Katalog.json" }; if (picker.ShowDialog(this) == true) { _repository.Export(picker.FileName);
@@ -86,9 +88,21 @@ public partial class MainWindow
   try { _repository.Upsert(item with { Path = target }); } catch { File.Move(target, item.Path); throw; }
   Refresh(item.Id);
  }
- private void RelinkFile() { if (Selected is not { } item) return; var picker = new OpenFileDialog { AddToRecent = Privacy.AddToRecent, 
-  Title = T("Assign new location"), FileName = Path.GetFileName(item.Path) };
-  if (picker.ShowDialog(this) == true) { _repository.Upsert(item with { Path = picker.FileName }); Refresh(item.Id); } }
+ private void RelinkFile()
+ {
+  if (Selected is not { } item) return;
+  var picker = new OpenFileDialog { AddToRecent = Privacy.AddToRecent, Title = T("Assign new location"), FileName = Path.GetFileName(item.Path) };
+  if (picker.ShowDialog(this) != true) return;
+  try { RelinkMedia(item.Id, picker.FileName); }
+  catch (Exception error) when (error is IOException or ArgumentException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+  { MenuFailed(picker.Title, error); }
+ }
+ private void RelinkMedia(Guid id, string path)
+ {
+  if (_closing || _repository.GetMedia(id) is not { } current) return;
+  _repository.Upsert(current with { Path = path });
+  Refresh(id);
+ }
  private void RemoveSelected() => RemoveMedia(SelectedMedia);
  private void DeleteFile() { if (Selected is { } item) DeleteWithQuestion(item); }
  /// <summary>Asks, then deletes; true when the medium is gone.</summary>
@@ -98,7 +112,7 @@ public partial class MainWindow
   // Into the recycle bin as in the original ("deletetorecyclebin"), or for good; asking stays in both cases.
   var recycle = _repository.GetPreferences().General.DeleteToRecycleBin;
   var question = recycle ? T("Move the file to the Recycle Bin?\n\n{0}", item.Path) : T("Permanently delete the file from the disk?\n\n{0}\n\nThis action cannot be undone.", item.Path);
-  if (Message.Show(owner ?? this, question, recycle ? T("Delete file") : T("Permanently delete file"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No, yes: T("Delete")) != MessageBoxResult.Yes) return false;
+  if (Message.Show(owner ?? this, WithOutsideSelection(question, [item]), recycle ? T("Delete file") : T("Permanently delete file"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No, yes: T("Delete")) != MessageBoxResult.Yes) return false;
   DeleteConfirmed(item); return true;
  }
  /// <summary>Removes the file (recycle bin or for good, as the library says) and its catalog entry, after the question.</summary>

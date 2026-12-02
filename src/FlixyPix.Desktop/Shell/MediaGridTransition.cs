@@ -16,7 +16,7 @@ internal sealed class MediaGridTransition(ListBox list,Func<bool>? animations=nu
     private Ghosts? ghosts;
     private int generation;
     private Action? settled;
-    private bool Enabled=>animations?.Invoke()??(Motion.Enabled && !Motion.Steady);
+    private bool Enabled => !Privacy.BlurOn && (animations?.Invoke() ?? (Motion.Enabled && !Motion.Steady));
     internal bool HasMotion=>moving.Count>0 || ghosts!=null;
     internal bool IsActive=>before.Count>0 || HasMotion;
     internal void WhenSettled(Action action){if(IsActive)settled+=action;else action();}

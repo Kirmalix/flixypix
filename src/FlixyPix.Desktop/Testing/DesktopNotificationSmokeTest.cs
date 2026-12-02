@@ -29,7 +29,25 @@ public partial class MainWindow
    ShowToast(text, kind, kind == MessageBoxImage.Warning ? "Erneut versuchen" : null, kind == MessageBoxImage.Warning ? () => { } : null, seconds: 30);
   await Idle(); await Task.Delay(250);
   Require(VisibleToasts.Count() == 3 && VisibleToasts.First() == "Medien importieren · abgebrochen", "Notifications did not keep the newest three.");
+  var edge = _toasts.TranslatePoint(new Point(_toasts.ActualWidth, _toasts.ActualHeight), MediaPane);
+  Require(Math.Abs(MediaPane.ActualWidth - edge.X) < 1, "Notifications are offset from the content edge.");
+  if (SelectionBar.IsVisible)
+   Require(edge.Y <= SelectionBar.TranslatePoint(new Point(), MediaPane).Y, "Notifications cover the selection actions.");
+  if (PagerBar.IsVisible)
+   Require(edge.Y <= PagerBar.TranslatePoint(new Point(), MediaPane).Y, "Notifications cover pagination.");
   Capture(RootContent, Path.Combine(directory, "notifications.png"));
+  _toasts.Children.Clear();
+
+  var edited = _repository.Search().First();
+  var originalRating = edited.Rating;
+  var ratings = Enumerable.Range(0, 11).Where(rating => rating != originalRating).Take(3).ToArray();
+  foreach (var rating in ratings)
+   ApplyImmediate([edited.Id], FlixyPix.Core.ImmediateEditFields.Rating, media => media with { Rating = rating });
+  foreach (var expected in new[] { ratings[1], ratings[0], originalRating })
+  {
+   UndoImmediate(); await _lastRefresh;
+   Require(_repository.GetMedia(edited.Id)!.Rating == expected, "Undo skipped a rapid edit or changed its order.");
+  }
   _toasts.Children.Clear();
 
   var report = Dialogs.TextWindow(this, "Importbericht", "3 Dateien übernommen.\n1 Datei übersprungen: kein unterstütztes Format.");

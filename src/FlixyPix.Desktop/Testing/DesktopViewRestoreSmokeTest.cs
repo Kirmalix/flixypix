@@ -71,6 +71,24 @@ public partial class MainWindow
                     }
                     if (round == 1)
                     {
+                        var held = window._offWindowSelection.Single();
+                        var retained = window.SelectedMedia.Single(item => item.Id != held.Id);
+                        if (window.SelectionBarText.Text != window.SelectedName.Text ||
+                            !Equals(window.SelectionOutside.Content, window.DetailsOutsideSelectionLabel.Text) ||
+                            !window.DetailsOutsideSelection.IsVisible)
+                            throw new InvalidOperationException("The selection bar and inspector disagree about the held media.");
+                        window.ToggleOutsideSelection(window.DetailsOutsideSelection, new());
+                        Capture(window.RootContent, Path.Combine(root, "selection-outside-" + encrypted + ".png"));
+                        window.OutsideSelectionList.SelectedItem = held;
+                        window.DeselectOutsideItems(window.OutsideSelectionList, new());
+                        if (window.SelectedMedia.Single().Id != retained.Id || window.OffWindowSelectionCount != 0 ||
+                            window.DetailsOutsideSelection.IsVisible || window.OutsideSelectionPanel.IsVisible)
+                            throw new InvalidOperationException("Deselecting an item outside the loaded results changed the wrong selection.");
+                        const string scopeTag = "selection-scope-smoke";
+                        await window.ChangeTagsAsync(window.SelectedMedia.Select(item => item.Id).ToArray(), [scopeTag], []);
+                        if (!window._repository.GetMedia(retained.Id)!.Tags.Contains(scopeTag) ||
+                            window._repository.GetMedia(held.Id)!.Tags.Contains(scopeTag))
+                            throw new InvalidOperationException("A tag action changed a deselected item.");
                         await window.RestorePlaceAsync(window.CaptureViewState() with { Selection = [] });
                         if (window.SelectedMedia.Count != 0) throw new InvalidOperationException("Restoring empty selection retained old media.");
                     }

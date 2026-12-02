@@ -404,7 +404,7 @@ public partial class MainWindow
         var button = new Button { Content = panel, Style = (Style)FindResource("FilterChip"), Uid = uid, ToolTip = tooltip };
         button.SetResourceReference(BackgroundProperty, state switch { 1 => "ChipFull", -1 => "ChipExcluded", _ => "ButtonBackground" });
         AutomationProperties.SetName(button, label + StateWord(state) + (count is { } c ? ", " + T("{0:N0} hits", c) : ""));
-        button.Click += (_, _) => click();
+        button.Click += (_, _) => { click(); Motion.Confirm(button); };
         if (exclude != null)
         {
             AutomationProperties.SetHelpText(button, T("Enter: include · Delete: exclude"));

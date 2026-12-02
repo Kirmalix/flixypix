@@ -71,6 +71,35 @@ public partial class MainWindow
   VersionsSection.BringIntoView(); await Settled();
   Capture(RootContent, Path.Combine(directory, "versions-details.png"));
   Require(MediaVersions.PlaybackPath(merged, preferBest: true, File.Exists) == larger, "The best version is not the 720p file.");
+  await _previewReady;
+  Require(InspectorRelink.Visibility == Visibility.Collapsed, "The inspector offered reassignment for available media.");
+  var heldMain = merged.Path + ".offline";
+  var heldVersion = larger + ".offline";
+  File.Move(merged.Path, heldMain);
+  try
+  {
+   ShowDetails(); await _previewReady;
+   Require(InspectorRelink.Visibility == Visibility.Collapsed, "The inspector ignored an available fallback version.");
+   File.Move(larger, heldVersion);
+   try
+   {
+    ShowDetails(); await _previewReady;
+    Require(InspectorRelink.IsVisible && InspectorOpen.Visibility == Visibility.Collapsed && EditTitle.IsEnabled,
+        "The inspector did not offer reassignment while keeping the metadata editable.");
+    var playButtons = Descendants<System.Windows.Controls.Button>(VersionRows).Where(button => Equals(button.Content, T("Play"))).ToArray();
+    Require(playButtons.Length == 2 && playButtons.All(button => !button.IsEnabled), "An unavailable version still offered playback.");
+    Capture(RootContent, Path.Combine(directory, "inspector-relink.png"));
+    var newer = _repository.Upsert(merged with { Description = "Edited while the file picker was open" });
+    RelinkMedia(merged.Id, heldMain);
+    await Settled(); await _previewReady;
+    var relinked = _repository.GetMedia(merged.Id)!;
+    Require(relinked.Path == heldMain && relinked.Description == newer.Description && InspectorRelink.Visibility == Visibility.Collapsed,
+        "Reassignment lost newer metadata or left the inspector in the missing-file state.");
+    _repository.Upsert(merged);
+   }
+   finally { File.Move(heldVersion, larger); }
+  }
+  finally { File.Move(heldMain, merged.Path); }
 
   // Main file and split.
   MakeMainVersion(merged, merged.Files[0]); await Settled();

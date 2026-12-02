@@ -15,6 +15,15 @@ namespace FlixyPix.Desktop;
 /// <summary>Opening a medium in the player or the image viewer, and stopping playback.</summary>
 public partial class MainWindow
 {
+    private static string? AvailablePlaybackPath(MediaItem item, bool preferBest) =>
+        item.Kind == MediaKind.Image
+            ? RawPairs.DisplayPath(item) is { } path && File.Exists(path) ? path : null
+            : MediaVersions.PlaybackPath(item, preferBest, File.Exists);
+
+    private static bool CanOpenFromInspector(MediaItem item, bool preferBest) =>
+        AvailablePlaybackPath(item, preferBest) != null ||
+        ArchiveSource(item) is { } archive && File.Exists(archive.Path);
+
     /// <param name="file">A version of the medium to play; otherwise the main file or, as set, the best version (P6).</param>
     private Task Play(MediaItem item, double? start = null, string? file = null)
      => _libraryTasks.Run(async libraryToken =>
@@ -28,8 +37,8 @@ public partial class MainWindow
             if (!_playback.IsCurrentStart(request)) return;
             var playback = _repository.GetPreferences().Playback;
             // An image whose picture is gone shows its RAW file.
-            var path = file ?? (item.Kind == MediaKind.Image ? RawPairs.DisplayPath(item) : MediaVersions.PlaybackPath(item, playback.PlayBestVersion, File.Exists) ?? item.Path);
-            if (!File.Exists(path)) { Message.Show(this, T("The media file is unavailable. Under Tools you can assign its new location."), T("File missing")); return; }
+            var path = file == null ? AvailablePlaybackPath(item, playback.PlayBestVersion) : File.Exists(file) ? file : null;
+            if (path == null) { Message.Show(this, T("The media file is unavailable. Under Tools you can assign its new location."), T("File missing")); return; }
             if (item.Kind != MediaKind.Image) _lastPlayedId = item.Id;
             // Counts for the start page (recently watched, popular, suggestions).
             item = _repository.RecordPlay(item.Id, DateTimeOffset.Now) ?? item;

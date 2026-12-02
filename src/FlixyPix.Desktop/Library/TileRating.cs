@@ -111,7 +111,7 @@ public sealed class TileRating : FrameworkElement
   pressed = false; e.Handled = true; ReleaseMouseCapture();
   var stars = StarAt(e.GetPosition(this));
   if (!IsMouseOver) Hover(0);
-  if (stars > 0) Rate(stars);
+  if (stars > 0) { Rate(stars); Motion.Confirm(this); }
  }
 
  protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); pressed = false; if (!IsMouseOver) Hover(0); }

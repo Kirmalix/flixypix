@@ -98,6 +98,7 @@ public partial class MainWindow : Window
 
             InitializeViewHistory(startupData.Preferences);
             AppLock.EncryptedCatalog = () => !_closing && _repository.IsEncrypted ? _repository.DatabasePath : null;
+            Privacy.BlurChanged += ResetMediaMotion;
             AppShell.Hiding += PauseOnHide; AppShell.Muting += MuteOnHide;
             InitializeMarkPreviews();
             InitializeHome();
@@ -125,6 +126,7 @@ public partial class MainWindow : Window
             _positionTimer.Stop(); _searchTimer.Stop(); _viewSaveTimer.Stop(); _draftTimer.Stop();
             _backupTimer.Stop(); StopFolderSync();
             _searchIndexStop.Cancel(); _wallRun?.Cancel(); StopHoverPreview();
+            Privacy.BlurChanged -= ResetMediaMotion;
             AppShell.Hiding -= PauseOnHide; AppShell.Muting -= MuteOnHide;
             await ReleaseFailedStartAsync();
             throw;
@@ -141,7 +143,8 @@ public partial class MainWindow : Window
         if (repair.DamagedCopy is { } copy) ShowToast(repair.Summary, MessageBoxImage.Warning, T("Show damaged file"), () => { var info = new System.Diagnostics.ProcessStartInfo("explorer.exe"); info.ArgumentList.Add("/select,"); info.ArgumentList.Add(copy); System.Diagnostics.Process.Start(info); }, seconds: 12);
         else ShowToast(repair.Summary, MessageBoxImage.Warning, seconds: 12);
     }
-    private void PauseOnHide() { _gridTransition?.Clear(); if (_videoWindow is { HasPlayer: true } window) _ = window.PauseForPrivacyAsync(); else if (_player != null) _ = _player.PauseAsync(true); }
+    private void ResetMediaMotion() { CancelPageJump(); Motion.StopTiles(MediaPane); _gridTransition?.Clear(); }
+    private void PauseOnHide() { ResetMediaMotion(); if (_videoWindow is { HasPlayer: true } window) _ = window.PauseForPrivacyAsync(); else if (_player != null) _ = _player.PauseAsync(true); }
     private void MuteOnHide(bool muted) { if (_player != null) _ = _player.SetMuteAsync(muted); }
     private readonly LibraryInstance _instance;
 
@@ -353,7 +356,7 @@ public partial class MainWindow : Window
         + (_advancedExpression != null ? T(" · Advanced search") : "") + FilterDescription();
                 ShowMediaCount(state, snapshot.Page.MatchingMediaCount, snapshot.Finished.Count, countDetails, _playlist);
                 ShowWorklistActions(state, _total, snapshot.Finished.Count);
-                _pager = (-1, -1, -1); _ = Dispatcher.BeginInvoke(UpdatePager, System.Windows.Threading.DispatcherPriority.Loaded);
+                _ = Dispatcher.BeginInvoke(UpdatePager, System.Windows.Threading.DispatcherPriority.Loaded);
                 RecordView();
                 EmptyState.Visibility = snapshot.Page.TotalCount == 0 ? Visibility.Visible : Visibility.Collapsed;
                 ShowEmptyState(snapshot.CatalogEmpty);
@@ -376,13 +379,40 @@ public partial class MainWindow : Window
     /// <summary>Several media, or some that paging or filtering took out of sight: tag changes reach all of them, so the bar says so and offers what works on all.</summary>
     private void UpdateSelectionBar()
     {
-        var count = SelectedMedia.Count; var hidden = _offWindowSelection.Count;
+        var count = SelectedMedia.Count;
+        var outside = ShowsMediaGrid ? _offWindowSelection.Count : 0;
         var wasShown = SelectionBar.Visibility == Visibility.Visible;
-        SelectionBar.Visibility = !IsPageView && (count > 1 || hidden > 0) ? Visibility.Visible : Visibility.Collapsed;
+        SelectionBar.Visibility = !IsPageView && (count > 1 || outside > 0) ? Visibility.Visible : Visibility.Collapsed;
         if (!wasShown && SelectionBar.Visibility == Visibility.Visible) Motion.Arrive(SelectionBar, 0);
         // Notices keep clear of the bar and its actions.
-        _toasts.Margin = new Thickness(0, 0, 360, SelectionBar.Visibility == Visibility.Visible ? 92 : 40);
-        SelectionBarText.Text = Tn(count, "1 item selected", "{0:N0} items selected") + (hidden > 0 ? T(" · {0:N0} not in this view", hidden) : "");
+        SelectionBarText.Text = Tn(count, "1 item selected", "{0:N0} items selected");
+        var selected = Selected;
+        var showCount = count > 1 || outside > 0;
+        SelectedName.Visibility = selected == null || showCount ? Visibility.Visible : Visibility.Collapsed;
+        SelectedName.Text = showCount ? SelectionBarText.Text : selected?.Title ?? T("Choose an item");
+        SelectionOutside.Visibility = DetailsOutsideSelection.Visibility = outside > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SelectionOutside.Content = DetailsOutsideSelectionLabel.Text = OutsideSelectionText(outside);
+        if (outside == 0) OutsideSelectionPanel.Visibility = Visibility.Collapsed;
+        OutsideSelectionList.ItemsSource = OutsideSelectionPanel.Visibility == Visibility.Visible ? _offWindowSelection : null;
+    }
+    private static string OutsideSelectionText(int count) => T("{0:N0} outside the loaded results", count);
+
+    private void ToggleOutsideSelection(object sender, RoutedEventArgs e)
+    {
+        var show = OutsideSelectionPanel.Visibility != Visibility.Visible;
+        OutsideSelectionPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        OutsideSelectionList.ItemsSource = show ? _offWindowSelection : null;
+        if (show) OutsideSelectionList.Focus();
+    }
+
+    private void DeselectOutsideItems(object sender, RoutedEventArgs e)
+    {
+        var ids = OutsideSelectionList.SelectedItems.Cast<MediaItem>().Select(item => item.Id).ToHashSet();
+        if (ids.Count == 0) return;
+        _offWindowSelection = _offWindowSelection.Where(item => !ids.Contains(item.Id)).ToArray();
+        ShowDetails();
+        if (OutsideSelectionPanel.IsVisible) OutsideSelectionList.Focus();
+        else MediaList.Focus();
     }
     private void ClearSelectionClicked(object sender, RoutedEventArgs e)
     {
@@ -402,8 +432,6 @@ public partial class MainWindow : Window
         var multiple = items.Count > 1;
         var single = item != null && !multiple;
         foreach (var element in new UIElement[] { SingleDetailsTop, SingleActions, SingleRating, SingleDetailsBottom }) element.Visibility = single ? Visibility.Visible : Visibility.Collapsed;
-        SelectedName.Visibility = single ? Visibility.Collapsed : Visibility.Visible;
-        SelectedName.Text = multiple ? Tn(items.Count, "1 item selected", "{0:N0} items selected") : item?.Title ?? T("Choose an item");
         // Showing the same medium again (for example after a tag change) keeps unsaved edits.
         var previous = _detailsShown?.Id == item?.Id ? _detailsShown : null;
         void Text(TextBox box, string? before, string? value) { if (previous == null || box.Text == (before ?? "")) box.Text = value ?? ""; }
@@ -417,9 +445,16 @@ public partial class MainWindow : Window
         if (previous == null || EditWatchLater.IsChecked == previous.WatchLater) EditWatchLater.IsChecked = item?.WatchLater ?? false;
         _detailsShown = single ? item : null;
         if (single && item != null && _detailsDrafts.TryGetValue(item.Id, out var draft)) ApplyDetailsDraft(draft);
-        if (includePreviews) _previewReady = _libraryTasks.Run(_ => LoadSelectedPreviewAsync(item));
         else { ++_previewVersion; Preview.Source = null; _previewReady = Task.CompletedTask; }
-        MetadataLabel.Text = multiple ? T("Tag changes apply to all selected items.") : item == null ? "" : new MediaCard(item, false, context: _cardContext).Subtitle + (TechnicalSummary(item.Technical) is { Length: > 0 } technical ? Environment.NewLine + technical : "") + (includePreviews ? (File.Exists(item.Path) ? "" : T("\nFile is currently unavailable")) : T("\nFile path kept · file not checked"));
+        MetadataLabel.Text = multiple ? T("Tag changes apply to all selected items.") : item == null ? "" : new MediaCard(item, false, context: _cardContext).Subtitle + (TechnicalSummary(item.Technical) is { Length: > 0 } technical ? Environment.NewLine + technical : "") + (includePreviews ? "" : T("\nFile path kept · file not checked"));
+        var fileRevision = ++_inspectorFileRevision;
+        var knownUnavailable = includePreviews && single && _inspectorFileItemId == item!.Id &&
+            InspectorRelink.Visibility == Visibility.Visible;
+        _inspectorFileItemId = single ? item?.Id : null;
+        SetInspectorOpenAction(item != null, knownUnavailable);
+        if (includePreviews)
+            _previewReady = _libraryTasks.Run(token => Task.WhenAll(LoadSelectedPreviewAsync(item),
+                single ? CheckInspectorFileAsync(item!, fileRevision, token) : Task.CompletedTask));
         PathLabel.Text = multiple ? "" : item?.Path ?? "";
         Scenes.ItemsSource = item == null || multiple ? null : _repository.GetOrderedScenes(item.Id);
         Bookmarks.ItemsSource = item == null || multiple ? null : _repository.GetOrderedBookmarks(item.Id);
@@ -578,7 +613,11 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private async void PlaySelected(object sender, RoutedEventArgs e) { if (Selected is { } item) { StopSlideshow(); await Play(item); } }
+    private async void PlaySelected(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } item) return;
+        StopSlideshow(); await Play(item);
+    }
     /// <summary>A double click on an image opens it in the loupe. On another tile it unfolds the details when they are folded
     /// to their rail; with the details in place it opens the page of the medium. The buttons and stars of a tile keep their
     /// own clicks.</summary>

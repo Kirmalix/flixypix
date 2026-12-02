@@ -96,6 +96,7 @@ internal sealed partial class VideoPlayerWindow : Window
    if(e.Key==Key.Escape&&Keyboard.FocusedElement is ComboBox {IsDropDownOpen:true})return;
    if(e.Key==Key.Escape&&Keyboard.FocusedElement is ComboBox {IsDropDownOpen:false}) {e.Handled=true;if(WindowStyle==WindowStyle.None)ToggleFullscreen();else Close();return;}
    if(MainWindow.TextEntry(e.OriginalSource))return;
+   if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && stillsFolder?.IsKeyboardFocused == true) return;
    // In stills mode the arrow keys step by frames wherever the focus is.
    if(stillsMode && StillsKey(e.Key==Key.System?e.SystemKey:e.Key,Keyboard.Modifiers) is { } stillsAction) { e.Handled=true; await Command(stillsAction); return; }
    if(Keyboard.FocusedElement is Slider or ButtonBase or CheckBox && e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Enter or Key.Space)return;
@@ -277,7 +278,7 @@ internal sealed partial class VideoPlayerWindow : Window
     await RequirePlayer().FrameStepAsync(action==PlayerActions.FrameForward); ended=false; suppressEndResume=true; paused=true; pause.Content=""; break;
    case PlayerActions.CreateBookmark:
     var created=repository.UpsertBookmark(new Bookmark { MediaId=media.Id,Title=T("Bookmark ")+TimeSpan.FromSeconds(LastPositionSeconds).ToString(@"h\:mm\:ss"),PositionSeconds=LastPositionSeconds }); touchedBookmark=created.Id;
-    Notify(T("Bookmark set · ")+TimeSpan.FromSeconds(LastPositionSeconds).ToString(@"h\:mm\:ss")); RefreshMarks();
+    Notify(T("Bookmark set · ")+TimeSpan.FromSeconds(LastPositionSeconds).ToString(@"h\:mm\:ss")); RefreshMarks(); HighlightBookmark(created.Id);
     if(playback.NameNewBookmarks)NameBookmark(created);
     break;
    case PlayerActions.NextBookmark or PlayerActions.PreviousBookmark:

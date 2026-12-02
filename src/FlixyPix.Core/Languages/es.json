@@ -99,7 +99,6 @@
     "many": " · Etiquetas nuevas: {0:N0}",
     "other": " · Etiquetas nuevas: {0:N0}"
   },
-  " · {0:N0} not in this view": " · {0:N0} fuera de esta vista",
   " · {0:N0} unreadable": {
     "one": " · No legibles: {0:N0}",
     "many": " · No legibles: {0:N0}",
@@ -221,6 +220,8 @@
     "many": "Aproximadamente {0:N0} de imágenes a resolución completa",
     "other": "Aproximadamente {0:N0} imágenes a resolución completa"
   },
+  "Deselect marked items": "Deseleccionar los elementos marcados",
+  "Selection outside the loaded results": "Selección fuera de los resultados cargados",
   "about {0} minutes": {
     "one": "aproximadamente 1 minuto",
     "many": "aproximadamente {0} de minutos",
@@ -589,6 +590,8 @@
   "Choose a single database file …": "Elegir solo un archivo de base de datos …",
   "Choose an A–B range within the video, with B after A.": "Elige un intervalo A–B dentro del vídeo, con B después de A.",
   "Choose an existing export folder.": "Elige una carpeta de exportación existente.",
+  "Choose a job type to add it to the queue.": "Elige un tipo de tarea para añadirla a la cola.",
+  "Choose a source file to add a media job.": "Elige un archivo de origen para crear una tarea multimedia.",
   "Choose an item": "Elige un elemento",
   "Choose another app …": "Elegir otra aplicación…",
   "Choose another program folder …": "Elegir otra carpeta del programa …",
@@ -981,6 +984,7 @@
   "Enter or comma: add · arrow keys: choose a suggestion (Ctrl+T)": "Intro o coma: añadir · flechas: elegir sugerencia (Ctrl+T)",
   "Enter plays · Space or Esc closes": "Intro reproduce · Espacio o Esc cierra",
   "Enter the category and tag for the assignment.": "Introduce la categoría y la etiqueta para la asignación.",
+  "Enter a page from 1 to {0:N0}.": "Introduce una página del 1 al {0:N0}.",
   "Enter the folder depth as a whole number.": "Introduce la profundidad de carpetas como un número entero.",
   "Enter your PIN to get started.": "Introduce tu PIN para empezar.",
   "Enter: include · Delete: exclude": "Intro: incluir · Supr: excluir",
@@ -1061,7 +1065,6 @@
   "File and quality": "Archivo y calidad",
   "File created": "Archivo creado",
   "File currently unavailable": "El archivo no está actualmente disponible",
-  "File currently unavailable · reassign under Tools": "Archivo no disponible temporalmente · reasignar en Herramientas",
   "File date": "Fecha del archivo",
   "File date (age of the item)": "Fecha del archivo (antigüedad del elemento)",
   "File dialogs of FlixyPix add nothing to “Recent” and to the jump list of the taskbar; existing entries of FlixyPix are removed. Programs under “Open with” keep their own lists.": "Los diálogos de archivo de FlixyPix no añaden nada a «Recientes» ni a la lista de accesos de la barra de tareas; las entradas existentes de FlixyPix se eliminan. Los programas de «Abrir con» llevan sus propias listas.",
@@ -3785,6 +3788,7 @@
   "{0:N0} of {1:N0} records selected.": "{0:N0} de {1:N0} registros seleccionados.",
   "{0:N0} of {1:N0} video thumbnails in “{2}” recreated": "{0:N0} de {1:N0} miniaturas de vídeo generadas de nuevo en «{2}»",
   "{0:N0} of {1:N0} video thumbnails recreated": "{0:N0} de {1:N0} miniaturas de vídeo generadas de nuevo",
+  "{0:N0} outside the loaded results": "{0:N0} fuera de los resultados cargados",
   "{0:N0} path changes · {1:N0} conflicts": "{0:N0} cambios de ruta · {1:N0} conflictos",
   "{0:N0} pictures": {
     "one": "1 imagen",

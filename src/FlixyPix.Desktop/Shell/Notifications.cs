@@ -99,16 +99,17 @@ internal sealed class MessageWindow : Window
 /// take focus, disappear on their own and can carry one action.</summary>
 public partial class MainWindow
 {
- private readonly StackPanel _toasts = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 360, 40), Width = 380 };
+ private readonly StackPanel _toasts = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 8), MaxWidth = 380 };
  internal IEnumerable<string> VisibleToasts => _toasts.Children.OfType<Border>().Select(b => (string)b.Tag);
 
  private void InitializeToasts()
  {
-  Grid.SetRowSpan(_toasts, Math.Max(1, RootContent.RowDefinitions.Count)); Grid.SetColumnSpan(_toasts, Math.Max(1, RootContent.ColumnDefinitions.Count)); Panel.SetZIndex(_toasts, 100);
-  RootContent.Children.Add(_toasts);
+  Grid.SetRowSpan(_toasts, 4);
+  Panel.SetZIndex(_toasts, 100);
+  MediaPane.Children.Add(_toasts);
  }
 
- internal void ShowToast(string text, MessageBoxImage kind = MessageBoxImage.Information, string? action = null, Action? onAction = null, double seconds = 5)
+ internal void ShowToast(string text, MessageBoxImage kind = MessageBoxImage.Information, string? action = null, Action? onAction = null, double seconds = 5, bool isUndo = false)
  {
   var (glyph, brush) = Message.Look(kind);
   var symbol = SettingsUi.Icon(glyph.Length > 0 ? glyph : "", 18); symbol.Foreground = brush; symbol.Margin = new Thickness(0, 0, 12, 0); symbol.VerticalAlignment = VerticalAlignment.Top;
@@ -123,10 +124,22 @@ public partial class MainWindow
   {
    Background = Theme.Brush("ChromeBackground"), BorderBrush = Theme.Brush("Divider"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
    Padding = new Thickness(14, 10, 8, 10), Margin = new Thickness(0, 8, 0, 0), Child = row, Tag = text, Opacity = 0,
-   Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 2, Opacity = .35 },
+   Effect = Theme.ContrastMode ? null : new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Opacity = Theme.IsDark ? .25 : .12 },
   };
   AutomationProperties.SetName(toast, text); AutomationProperties.SetLiveSetting(toast, AutomationLiveSetting.Polite);
-  void Remove() => Motion.NoteOut(toast, () => _toasts.Children.Remove(toast));
+  var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+  toast.Unloaded += (_, _) => timer.Stop();
+  void Remove()
+  {
+   timer.Stop();
+   Motion.NoteOut(toast, () => _toasts.Children.Remove(toast));
+  }
+  if (isUndo)
+  {
+   toast.Uid = "Undo";
+   if (_toasts.Children.OfType<Border>().LastOrDefault()?.Uid == "Undo")
+    toast.Margin = new Thickness(0, 2, 0, 0);
+  }
   if (action != null && onAction != null)
   {
    var act = new Button { Content = action, Style = (Style)Application.Current.Resources["Quiet"], Padding = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Foreground = Theme.Brush("Brand") };
@@ -135,12 +148,14 @@ public partial class MainWindow
   }
   row.Children.Add(content);
   close.Click += (_, _) => Remove();
-  while (_toasts.Children.Count >= 3) _toasts.Children.RemoveAt(0);
+  if (_toasts.Children.Count >= 3)
+  {
+   var disposable = _toasts.Children.OfType<Border>().FirstOrDefault(note => !note.IsKeyboardFocusWithin && !note.IsMouseOver);
+   if (disposable != null) _toasts.Children.Remove(disposable);
+  }
   _toasts.Children.Add(toast);
   Motion.NoteIn(toast);
-  var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
-  // A notification under the pointer stays until the pointer leaves it.
-  timer.Tick += (_, _) => { if (toast.IsMouseOver) return; timer.Stop(); Remove(); };
+  timer.Tick += (_, _) => { if (toast.IsMouseOver || toast.IsKeyboardFocusWithin) return; Remove(); };
   timer.Start();
  }
 }

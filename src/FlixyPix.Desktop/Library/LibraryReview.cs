@@ -6,6 +6,7 @@ namespace FlixyPix.Desktop;
 public partial class MainWindow
 {
     private ComboBox? _reviewEditor;
+    private void InspectorRatingSizeChanged(object sender, SizeChangedEventArgs e) => EditRating.Compact = e.NewSize.Width < 244;
     private bool _syncReviewEditor;
     private void InitializeReviewEditor()
     {
@@ -18,7 +19,14 @@ public partial class MainWindow
             var ids = SelectedMedia.Select(i => i.Id).ToArray(); if (ids.Length == 0) return;
             ApplyImmediate(ids, ImmediateEditFields.ReviewState, m => m with { ReviewState = state }); Refresh();
         };
-        if (SingleActions.Parent is FrameworkElement { Parent: Panel column } actions) column.Children.Insert(column.Children.IndexOf(actions) + 1, _reviewEditor);
+        var label = new TextBlock { Text = T("Review status"), Margin = new Thickness(0, 0, 0, 4) };
+        label.SetResourceReference(StyleProperty, "Section");
+        if (SingleRating.Parent is Panel column)
+        {
+            var index = column.Children.IndexOf(SingleRating) + 1;
+            column.Children.Insert(index, label);
+            column.Children.Insert(index + 1, _reviewEditor);
+        }
     }
     private void UpdateReviewEditor()
     {

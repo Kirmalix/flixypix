@@ -102,8 +102,8 @@ public partial class MainWindow
    moving = false; await following;
    measured["pageLowestOpacity"] = Math.Round(lowest, 3); measured["pageDeepestRise"] = Math.Round(deepest, 2);
    // A fast page must still be seen to arrive; a quick load is the normal case.
-   if (smooth) Check(lowest < .1 && deepest > 2, $"The page change did not show: lowest opacity {lowest:0.###}, rise {deepest:0.##}, ready after {measured["pageReadyMilliseconds"]} ms.");
-   Check(MediaPane.Opacity == 1 && MediaPane.RenderTransform is not TranslateTransform { Y: not 0 }, "The page did not settle.");
+   if (smooth) Check(lowest is >= .8 and < .96 && deepest > 2, $"The page change did not show: lowest opacity {lowest:0.###}, rise {deepest:0.##}, ready after {measured["pageReadyMilliseconds"]} ms.");
+   Check(MediaPane.Opacity == 1 && MediaPane.CacheMode == null && MediaPane.RenderTransform is not TranslateTransform { Y: not 0 }, "The page did not settle.");
 
    // Another order shows new results, and they are seen to arrive; the page around them stays.
    var results = 1.0; var sorting = true;
@@ -111,7 +111,7 @@ public partial class MainWindow
    var followingResults = FollowResults(); var sortBefore = SortChoice.SelectedIndex;
    SortChoice.SelectedIndex = sortBefore == 1 ? 0 : 1; await _lastRefresh; await Task.Delay(900); sorting = false; await followingResults;
    measured["resultsLowestOpacity"] = Math.Round(results, 3);
-   if (smooth) Check(results < .1, $"New results did not show their arrival: lowest opacity {results:0.###}.");
+   if (smooth) Check(results is >= .8 and < .96, $"New results did not show their arrival: lowest opacity {results:0.###}.");
    Check(MediaArea.Opacity == 1 && MediaPane.Opacity == 1 && MediaArea.CacheMode == null, "The results did not settle.");
    SortChoice.SelectedIndex = sortBefore; await _lastRefresh; await Task.Delay(900);
 
@@ -133,7 +133,7 @@ public partial class MainWindow
    // A view that takes long keeps the old page back and says that it loads; if none follows, both end by themselves.
    _pageChanging = true; Motion.LeavePage(MediaPane); ExpectLoading(_browse.CaptureRequest(SelectedMedia.Select(i => i.Id)));
    await Task.Delay(2200);
-   if (smooth) Check(MediaPane.Opacity < .5, "The page came back while the next one was still loading.");
+   Check(MediaPane.Opacity >= .8, "The current page became hard to read before the next one loaded.");
    Check(LoadingHint.Visibility == Visibility.Visible, "A view that takes long did not say that it loads.");
    Capture(RootContent, Path.Combine(directory, "motion-loading.png"));
    _browse.Invalidate(); await Task.Delay(1500);

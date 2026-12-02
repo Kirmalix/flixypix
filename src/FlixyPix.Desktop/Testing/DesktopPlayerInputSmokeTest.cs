@@ -114,7 +114,7 @@ public partial class MainWindow
   var menuRow=list.Items[window.Marks.ToList().FindIndex(m=>m.SourceId==byMenu.Id)];
   list.SelectedItem=menuRow; list.ScrollIntoView(menuRow); list.UpdateLayout();
   ((System.Windows.Controls.ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(menuRow)).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,0,MouseButton.Right) { RoutedEvent=Mouse.PreviewMouseUpEvent });
-  var remove=window.OpenMarkMenu!.Items.OfType<System.Windows.Controls.MenuItem>().ElementAtOrDefault(1); window.OpenMarkMenu.IsOpen=false;
+  var remove=window.OpenMarkMenu!.Items.OfType<System.Windows.Controls.MenuItem>().SingleOrDefault(entry=>Equals(entry.Header,T("Remove bookmark"))); window.OpenMarkMenu.IsOpen=false;
   Check(remove!=null,"The mark menu offers no way to remove a bookmark.");
   remove!.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
   Check(_repository.GetBookmarks(window.MediaId).All(b=>b.Id!=byMenu.Id) && window.Marks.All(m=>m.SourceId!=byMenu.Id),"The context menu did not remove the bookmark.");

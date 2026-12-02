@@ -99,7 +99,6 @@
     "few": " · Новые теги: {0:N0}",
     "many": " · Новые теги: {0:N0}"
   },
-  " · {0:N0} not in this view": " · {0:N0} вне этого представления",
   " · {0:N0} unreadable": {
     "one": " · Нечитаемые: {0:N0}",
     "few": " · Нечитаемые: {0:N0}",
@@ -221,6 +220,8 @@
     "few": "Около {0:N0} снимков в полном разрешении",
     "many": "Около {0:N0} снимков в полном разрешении"
   },
+  "Deselect marked items": "Снять выделение с отмеченных элементов",
+  "Selection outside the loaded results": "Выбранные элементы вне загруженных результатов",
   "about {0} minutes": {
     "one": "около {0} минуты",
     "few": "около {0} минут",
@@ -589,6 +590,8 @@
   "Choose a single database file …": "Выбрать только файл базы данных …",
   "Choose an A–B range within the video, with B after A.": "Выберите диапазон A–B в пределах видео, где B после A.",
   "Choose an existing export folder.": "Выберите существующую папку экспорта.",
+  "Choose a job type to add it to the queue.": "Выберите тип задания, чтобы добавить его в очередь.",
+  "Choose a source file to add a media job.": "Выберите исходный файл, чтобы создать задание обработки.",
   "Choose an item": "Выберите элемент",
   "Choose another app …": "Выбрать другое приложение…",
   "Choose another program folder …": "Выбрать другую папку программы…",
@@ -981,6 +984,7 @@
   "Enter or comma: add · arrow keys: choose a suggestion (Ctrl+T)": "Enter или запятая: добавить · клавиши со стрелками: выбрать подсказку (Ctrl+T)",
   "Enter plays · Space or Esc closes": "Enter: воспроизвести · Пробел или Esc: закрыть",
   "Enter the category and tag for the assignment.": "Введите категорию и тег для привязки.",
+  "Enter a page from 1 to {0:N0}.": "Введите номер страницы от 1 до {0:N0}.",
   "Enter the folder depth as a whole number.": "Введите глубину папки как целое число.",
   "Enter your PIN to get started.": "Введите PIN-код, чтобы начать.",
   "Enter: include · Delete: exclude": "Enter: включить · Delete: исключить",
@@ -1061,7 +1065,6 @@
   "File and quality": "Файл и качество",
   "File created": "Файл создан",
   "File currently unavailable": "Файл сейчас недоступен",
-  "File currently unavailable · reassign under Tools": "Файл сейчас недоступен · укажите новое расположение в разделе «Инструменты»",
   "File date": "Дата файла",
   "File date (age of the item)": "Дата файла (возраст элемента)",
   "File dialogs of FlixyPix add nothing to “Recent” and to the jump list of the taskbar; existing entries of FlixyPix are removed. Programs under “Open with” keep their own lists.": "Диалоги файлов FlixyPix ничего не добавляют в «Недавние» и в список переходов панели задач; существующие записи FlixyPix удаляются. Программы из «Открыть с помощью» ведут собственные списки.",
@@ -3785,6 +3788,7 @@
   "{0:N0} of {1:N0} records selected.": "Выбрано записей: {0:N0} из {1:N0}.",
   "{0:N0} of {1:N0} video thumbnails in “{2}” recreated": "Заново создано {0:N0} из {1:N0} миниатюр видео в «{2}»",
   "{0:N0} of {1:N0} video thumbnails recreated": "Заново создано {0:N0} из {1:N0} миниатюр видео",
+  "{0:N0} outside the loaded results": "{0:N0} вне загруженных результатов",
   "{0:N0} path changes · {1:N0} conflicts": "Изменений путей: {0:N0} · конфликтов: {1:N0}",
   "{0:N0} pictures": {
     "one": "{0:N0} изображение",

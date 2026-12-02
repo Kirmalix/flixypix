@@ -145,6 +145,18 @@ internal sealed partial class VideoPlayerWindow
   MarksChanged?.Invoke();
  }
 
+ private void HighlightBookmark(Guid id)
+ {
+  if (markRows.FirstOrDefault(row => row.Mark.Kind == JumpMarkKind.Bookmark && row.Mark.SourceId == id) is not { } row) return;
+  if (tickBars.TryGetValue(row.Mark, out var tick)) Motion.Confirm(tick);
+  if (!markList.IsVisible) return;
+  markList.ScrollIntoView(row);
+  Dispatcher.BeginInvoke(() =>
+  {
+   if (markList.ItemContainerGenerator.ContainerFromItem(row) is ListBoxItem item) Motion.Confirm(item);
+  }, System.Windows.Threading.DispatcherPriority.Loaded);
+ }
+
  private void RenderMarkers()
  {
   markLayer.Children.Clear(); tickBars.Clear(); highlightedTick = null;

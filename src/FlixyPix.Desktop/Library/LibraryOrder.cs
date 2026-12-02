@@ -10,7 +10,7 @@ namespace FlixyPix.Desktop;
 public partial class MainWindow
 {
     private ScrollViewer? _orderPage;
-    private WrapPanel? _queueCards;
+    private WrapPanel? _queueCards, _organizeTools;
     internal IReadOnlyDictionary<string, long> QueueCounts { get; private set; } = new Dictionary<string, long>();
 
     private sealed record WorkQueue(string Key, string Label, string Hint, int Glyph, Func<ViewState>? List, bool TagMode, Action? Open = null);
@@ -82,6 +82,9 @@ public partial class MainWindow
         body.Children.Add(Heading(T("Queues")));
         _queueCards = new WrapPanel { Margin = new Thickness(0, 0, 0, 22) };
         body.Children.Add(_queueCards);
+        body.Children.Add(Heading(T("Tools")));
+        _organizeTools = new WrapPanel { Margin = new Thickness(0, 0, 0, 18) };
+        body.Children.Add(_organizeTools);
         body.Children.Add(Heading(T("Maintenance")));
         var tools = new WrapPanel();
         void Tool(string label, Action click) { var button = new Button { Content = label, Margin = new Thickness(0, 0, 8, 8) }; button.Click += (_, _) => click(); tools.Children.Add(button); }
@@ -110,12 +113,16 @@ public partial class MainWindow
         QueueCounts = counts;
         SyncQueueKinds();
         _queueCards!.Children.Clear();
-        foreach (var queue in WorkQueues()) _queueCards.Children.Add(QueueCard(queue));
+        _organizeTools!.Children.Clear();
+        var queues = WorkQueues();
+        var next = queues.FirstOrDefault(queue => counts.GetValueOrDefault(queue.Key) > 0);
+        foreach (var queue in queues)
+            (queue.List != null ? _queueCards : _organizeTools).Children.Add(QueueCard(queue, queue == next));
         var open = counts.Values.Sum();
         SetHeaderLine(Tn(open, "1 item to work through", "{0:N0} items to work through"));
     }
 
-    private Button QueueCard(WorkQueue queue)
+    private Button QueueCard(WorkQueue queue, bool next)
     {
         var body = new DockPanel { Width = 264 };
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
@@ -131,8 +138,9 @@ public partial class MainWindow
         body.Children.Add(head);
         body.Children.Add(new TextBlock { Text = queue.Hint, Foreground = SettingsUi.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, MinHeight = 34 });
         var card = new Button { Content = body, Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 10, 10), Tag = queue.Key };
-        card.SetResourceReference(BackgroundProperty, "CardBackground");
-        System.Windows.Automation.AutomationProperties.SetName(card, queue.Label);
+        card.SetResourceReference(BackgroundProperty, next ? "ChipApplied" : "CardBackground");
+        if (next) card.SetResourceReference(BorderBrushProperty, "Accent");
+        System.Windows.Automation.AutomationProperties.SetName(card, QueueCounts.TryGetValue(queue.Key, out var remaining) ? $"{queue.Label} · {remaining:N0}" : queue.Label);
         card.Click += (_, _) => _ = StartQueueAsync(queue);
         return card;
     }

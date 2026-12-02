@@ -88,7 +88,6 @@
     "one": " · {0:N0} nieuwe tag",
     "other": " · {0:N0} nieuwe tags"
   },
-  " · {0:N0} not in this view": " · {0:N0} niet in deze weergave",
   " · {0:N0} unreadable": {
     "one": " · Onleesbaar: {0:N0}",
     "other": " · Onleesbaar: {0:N0}"
@@ -199,6 +198,8 @@
     "one": "Ongeveer 1 afbeelding in volledige resolutie",
     "other": "Ongeveer {0:N0} afbeeldingen in volledige resolutie"
   },
+  "Deselect marked items": "Gemarkeerde items deselecteren",
+  "Selection outside the loaded results": "Selectie buiten de geladen resultaten",
   "about {0} minutes": {
     "one": "ongeveer 1 minuut",
     "other": "ongeveer {0} minuten"
@@ -564,6 +565,8 @@
   "Choose a single database file …": "Alleen een databasebestand kiezen …",
   "Choose an A–B range within the video, with B after A.": "Kies een A–B-bereik binnen de video, met B na A.",
   "Choose an existing export folder.": "Kies een bestaande exportmap.",
+  "Choose a job type to add it to the queue.": "Kies een taaktype om het aan de wachtrij toe te voegen.",
+  "Choose a source file to add a media job.": "Kies een bronbestand om een mediataak te maken.",
   "Choose an item": "Kies een item",
   "Choose another app …": "Andere app kiezen…",
   "Choose another program folder …": "Andere programmamap kiezen …",
@@ -952,6 +955,7 @@
   "Enter or comma: add · arrow keys: choose a suggestion (Ctrl+T)": "Enter of komma: toevoegen · pijltoetsen: suggestie kiezen (Ctrl+T)",
   "Enter plays · Space or Esc closes": "Enter speelt af · spatiebalk of Esc sluit",
   "Enter the category and tag for the assignment.": "Voer de categorie en tag voor de koppeling in.",
+  "Enter a page from 1 to {0:N0}.": "Voer een pagina van 1 tot {0:N0} in.",
   "Enter the folder depth as a whole number.": "Voer de mapdiepte in als geheel getal.",
   "Enter your PIN to get started.": "Voer je pincode in om te beginnen.",
   "Enter: include · Delete: exclude": "Enter: opnemen · Delete: uitsluiten",
@@ -1032,7 +1036,6 @@
   "File and quality": "Bestand en kwaliteit",
   "File created": "Bestand aangemaakt",
   "File currently unavailable": "Bestand momenteel niet bereikbaar",
-  "File currently unavailable · reassign under Tools": "Bestand momenteel niet bereikbaar · opnieuw koppelen onder Gereedschappen",
   "File date": "Bestandsdatum",
   "File date (age of the item)": "Datum van het bestand (leeftijd van het item)",
   "File dialogs of FlixyPix add nothing to “Recent” and to the jump list of the taskbar; existing entries of FlixyPix are removed. Programs under “Open with” keep their own lists.": "Bestandsdialogen van FlixyPix voegen niets toe aan ‘Recent’ en aan de jumplist van de taakbalk; bestaande items van FlixyPix worden verwijderd. Programma’s onder ‘Openen met’ houden hun eigen lijsten bij.",
@@ -3674,6 +3677,7 @@
   "{0:N0} of {1:N0} records selected.": "{0:N0} van {1:N0} records geselecteerd.",
   "{0:N0} of {1:N0} video thumbnails in “{2}” recreated": "{0:N0} van {1:N0} videominiaturen in ‘{2}’ opnieuw aangemaakt",
   "{0:N0} of {1:N0} video thumbnails recreated": "{0:N0} van {1:N0} videominiaturen opnieuw aangemaakt",
+  "{0:N0} outside the loaded results": "{0:N0} buiten de geladen resultaten",
   "{0:N0} path changes · {1:N0} conflicts": "{0:N0} padwijzigingen · {1:N0} conflicten",
   "{0:N0} pictures": {
     "one": "1 afbeelding",

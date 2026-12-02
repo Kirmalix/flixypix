@@ -77,7 +77,6 @@
   " · {0:N0} new tags": {
     "other": " · 新しいタグ：{0:N0} 件"
   },
-  " · {0:N0} not in this view": " · このビューにない項目 {0:N0} 件",
   " · {0:N0} unreadable": {
     "other": " · 読み取り不可：{0:N0} 件"
   },
@@ -177,6 +176,8 @@
   "About {0:N0} pictures in full resolution": {
     "other": "フル解像度の画像 約 {0:N0} 枚"
   },
+  "Deselect marked items": "マークした項目の選択を解除",
+  "Selection outside the loaded results": "読み込み済みの結果の範囲外の選択",
   "about {0} minutes": {
     "other": "約 {0} 分"
   },
@@ -539,6 +540,8 @@
   "Choose a single database file …": "データベースファイルだけを選択…",
   "Choose an A–B range within the video, with B after A.": "動画内で、BがAより後になるA–B範囲を選択してください。",
   "Choose an existing export folder.": "既存のエクスポートフォルダーを選んでください。",
+  "Choose a job type to add it to the queue.": "キューに追加するジョブの種類を選択してください。",
+  "Choose a source file to add a media job.": "メディアジョブを追加するには、元のファイルを選択してください。",
   "Choose an item": "メディアを選択",
   "Choose another app …": "別のアプリを選択…",
   "Choose another program folder …": "別のプログラムフォルダーを選択…",
@@ -923,6 +926,7 @@
   "Enter or comma: add · arrow keys: choose a suggestion (Ctrl+T)": "Enter またはカンマ：追加 · 矢印キー：候補を選択 (Ctrl+T)",
   "Enter plays · Space or Esc closes": "Enter で再生 · Space または Esc で閉じる",
   "Enter the category and tag for the assignment.": "割り当てるカテゴリとタグを入力してください。",
+  "Enter a page from 1 to {0:N0}.": "1 から {0:N0} までのページ番号を入力してください。",
   "Enter the folder depth as a whole number.": "フォルダーの階層数を整数で入力してください。",
   "Enter your PIN to get started.": "PIN を入力して始めましょう。",
   "Enter: include · Delete: exclude": "Enter: 含める · Delete: 除外",
@@ -1003,7 +1007,6 @@
   "File and quality": "ファイルと品質",
   "File created": "ファイルを作成しました",
   "File currently unavailable": "現在利用できないファイル",
-  "File currently unavailable · reassign under Tools": "現在ファイルにアクセスできません ·「ツール」で保存先を再指定してください",
   "File date": "ファイル日付",
   "File date (age of the item)": "ファイルの日付（メディアの経過年数）",
   "File dialogs of FlixyPix add nothing to “Recent” and to the jump list of the taskbar; existing entries of FlixyPix are removed. Programs under “Open with” keep their own lists.": "FlixyPix のファイル ダイアログは「最近使ったもの」やタスク バーのジャンプ リストに何も追加しません。FlixyPix の既存の項目は削除されます。「プログラムから開く」のプログラムは独自の一覧を持ちます。",
@@ -3563,6 +3566,7 @@
   "{0:N0} of {1:N0} records selected.": "{1:N0} 件中 {0:N0} 件のレコードを選択しています。",
   "{0:N0} of {1:N0} video thumbnails in “{2}” recreated": "「{2}」内の動画サムネイル全 {1:N0} 件中 {0:N0} 件を再生成しました",
   "{0:N0} of {1:N0} video thumbnails recreated": "動画サムネイル全 {1:N0} 件中 {0:N0} 件を再生成しました",
+  "{0:N0} outside the loaded results": "読み込み済みの結果の範囲外に {0:N0} 件",
   "{0:N0} path changes · {1:N0} conflicts": "パス変更：{0:N0} 件 · 競合：{1:N0} 件",
   "{0:N0} pictures": {
     "other": "{0:N0} 枚の画像"

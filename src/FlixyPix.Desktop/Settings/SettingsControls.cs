@@ -2,6 +2,8 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -189,7 +191,8 @@ internal sealed class RatingPicker : StackPanel
   for (var index = 0; index < 5; index++)
   {
    var star = new Grid { Width = size, Height = size };
-   star.Children.Add(new TextBlock { Text = "★", FontSize = size * 20 / 24, Foreground = Theme.Brush("StarEmpty"), HorizontalAlignment = HorizontalAlignment.Center });
+   star.Children.Add(new TextBlock { Text = "★", FontSize = size * 20 / 24, HorizontalAlignment = HorizontalAlignment.Center });
+   ((TextBlock)star.Children[0]).SetResourceReference(TextBlock.ForegroundProperty, "StarEmpty");
    var fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, ClipToBounds = true, Width = 0, Child = new TextBlock { Text = "★", FontSize = size * 20 / 24, Foreground = SettingsUi.Gold, Width = size, TextAlignment = TextAlignment.Center } };
    star.Children.Add(fill); fills.Add(fill);
    var position = index;
@@ -204,8 +207,8 @@ internal sealed class RatingPicker : StackPanel
    var next = e.Key switch { Key.Right or Key.Up => value + 1, Key.Left or Key.Down => value - 1, Key.Home or Key.Back or Key.Delete => 0, Key.End => 10, _ => -1 };
    if (next >= 0) { Value = Math.Clamp(next, 0, 10); e.Handled = true; }
   };
-  GotKeyboardFocus += (_, _) => caption.Foreground = SettingsUi.Focus;
-  LostKeyboardFocus += (_, _) => caption.Foreground = SettingsUi.Muted;
+  GotKeyboardFocus += (_, _) => { caption.Foreground = SettingsUi.Focus; SetResourceReference(BackgroundProperty, "ChipApplied"); };
+  LostKeyboardFocus += (_, _) => { caption.Foreground = SettingsUi.Muted; Background = Brushes.Transparent; };
   ToolTip = T("Click the left half of a star: half a star · click again: clear · use arrow keys to change");
   Render(0);
  }
@@ -216,11 +219,32 @@ internal sealed class RatingPicker : StackPanel
  private Func<int, string> describe = shown => shown == 0 ? T("Off") : T("from {0:0.#} {1}", shown / 2d, (shown == 2 ? T("Star") : "Sternen"));
  /// <summary>Caption for a value; the settings show minimums ("ab 3 Sternen"), the details panel the rating itself.</summary>
  internal Func<int, string> Describe { get => describe; set { describe = value; Render(this.value); } }
+ protected override AutomationPeer OnCreateAutomationPeer() => new RatingPeer(this);
+
+ private sealed class RatingPeer(RatingPicker owner) : FrameworkElementAutomationPeer(owner), IRangeValueProvider
+ {
+  protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
+  protected override string GetClassNameCore() => nameof(RatingPicker);
+  public override object? GetPattern(PatternInterface patternInterface) => patternInterface == PatternInterface.RangeValue ? this : base.GetPattern(patternInterface);
+  public bool IsReadOnly => !owner.IsEnabled;
+  public double LargeChange => 1;
+  public double SmallChange => .5;
+  public double Maximum => 5;
+  public double Minimum => 0;
+  public double Value => owner.Value / 2d;
+  public void SetValue(double value)
+  {
+   if (IsReadOnly) throw new ElementNotEnabledException();
+   if (!double.IsFinite(value) || value is < 0 or > 5) throw new ArgumentOutOfRangeException(nameof(value));
+   owner.Value = (int)Math.Round(value * 2, MidpointRounding.AwayFromZero);
+  }
+ }
+
  private void Render(int shown)
  {
   for (var index = 0; index < 5; index++) fills[index].Width = Math.Clamp(shown - index * 2, 0, 2) * size / 2;
   caption.Text = describe(shown);
-  AutomationProperties.SetItemStatus(this, caption.Text);
+  AutomationProperties.SetItemStatus(this, describe(value));
  }
 }
 

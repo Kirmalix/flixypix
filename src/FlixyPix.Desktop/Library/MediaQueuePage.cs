@@ -14,8 +14,8 @@ internal sealed partial class MediaQueuePage : UserControl
  private readonly MediaJobQueue _queue;
  private readonly MediaToolService _tools;
  private readonly ListView _jobs = new() { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
- private readonly TextBox _source = new() { IsReadOnly = true, MinWidth = 340 };
- private readonly TextBlock _status = new() { Text = T("Click Start to run queued jobs one at a time."), Margin = new Thickness(0, 14, 0, 0) };
+ private readonly TextBox _source = new() { IsReadOnly = true, MinWidth = 100 };
+ private readonly TextBlock _status = new() { Margin = new Thickness(0, 14, 0, 0) };
  private readonly Button _start = new() { Content = T("▶ Start") };
  private readonly Button _cancel = new() { Content = T("Cancel"), IsEnabled = false };
  private IReadOnlyList<string> _collectionInputs;
@@ -44,6 +44,7 @@ internal sealed partial class MediaQueuePage : UserControl
   _queue = new MediaJobQueue(Path.Combine(dataDirectory, "media-jobs.json"), tools); _tools = tools; _collectionInputs = collectionInputs; _source.Text = selectedPath ?? ""; _applyResults = applyResults;
   var layout = new DockPanel();
   var header = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+  System.Windows.Automation.AutomationProperties.SetName(_source, T("Choose source file"));
   var sourceRow = new DockPanel(); var choose = new Button { Content = T("Choose source file …"), Margin = new Thickness(6, 0, 0, 0) };
    choose.Click += (_, _) => ChooseSource(); DockPanel.SetDock(choose, Dock.Right); sourceRow.Children.Add(choose); sourceRow.Children.Add(_source);
    header.Children.Add(sourceRow);
@@ -52,7 +53,17 @@ internal sealed partial class MediaQueuePage : UserControl
    AddButton(addRow, T("＋ GIF"), () => AddJob(MediaJobKind.Gif)); AddButton(addRow, T("＋ Crop"), () => AddJob(MediaJobKind.Crop));
    AddButton(addRow, T("＋ Audio …"), () => AddJob(MediaJobKind.ExtractAudio)); AddButton(addRow, T("＋ Random clips …"), AddRandomClips);
    AddButton(addRow, T("＋ Join …"), AddCombine);
-  header.Children.Add(addRow); DockPanel.SetDock(header, Dock.Top); layout.Children.Add(header);
+  header.Children.Add(addRow);
+  void UpdateSource()
+  {
+   var hasSource = !string.IsNullOrWhiteSpace(_source.Text);
+   if (hasSource) choose.ClearValue(StyleProperty);
+   else choose.SetResourceReference(StyleProperty, "Primary");
+   UpdateEmptyHint();
+  }
+  _source.TextChanged += (_, _) => UpdateSource();
+  UpdateSource();
+  DockPanel.SetDock(header, Dock.Top); layout.Children.Add(header);
   var rowActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
   AddButton(rowActions, T("Queue again"), () => { if (_jobs.SelectedItem is QueueRow row) _queue.Retry(row.Job.Id); });
    AddButton(rowActions, T("Remove"), () => { if (_jobs.SelectedItem is QueueRow row) _queue.Remove(row.Job.Id); });
@@ -60,15 +71,20 @@ internal sealed partial class MediaQueuePage : UserControl
    T("Type: {0}\nStatus: {1}\nInput: {2}\nOutput: {3}\n\n{4}", row.Type, row.State, row.Job.Input, row.Output, row.Error)); });
   DockPanel.SetDock(rowActions, Dock.Bottom); layout.Children.Add(rowActions);
   var view = new GridView(); foreach (var column in new[] { (T("Type"), "Type", 100d), (Tc("Spalte", "Input"), "Input", 230d), ("Status", "State",
-   110d), (T("Output file"), "Output", 490d) }) view.Columns.Add(new GridViewColumn {
+   110d), (T("Error"), "Error", 245d), (T("Output file"), "Output", 310d) }) view.Columns.Add(new GridViewColumn {
    Header = column.Item1, DisplayMemberBinding = new Binding(column.Item2), Width = column.Item3 });
-  _jobs.View = view; layout.Children.Add(_jobs);
+  _jobs.View = view;
+  var jobRows = new Style(typeof(ListViewItem), _jobs.TryFindResource(typeof(ListViewItem)) as Style);
+  jobRows.Setters.Add(new Setter(ToolTipProperty, new Binding(nameof(QueueRow.Error))));
+  _jobs.ItemContainerStyle = jobRows;
+  layout.Children.Add(_jobs);
   var frame = new WindowFrame(T("Media jobs"), T("Conversions, clips, audio, GIFs, crops, random clips and joined files. Jobs run one after another only after “Start”; source files stay unchanged."), layout, "", scroll: false, status: _status, embedded: true);
   _start.Click += async (_, _) => await Start(); _cancel.Click += (_, _) => _cancellation?.Cancel();
   _start.Style = (Style)Application.Current.Resources["Primary"]; _start.Margin = _cancel.Margin = new Thickness(8, 0, 0, 0);
   frame.Buttons.Children.Add(_start); frame.Buttons.Children.Add(_cancel);
   Content = frame;
   _queue.Changed += QueueChanged; _queue.ProgressChanged += ProgressChanged; RefreshJobs();
+  if (_start.IsEnabled) _status.Text = T("Click Start to run queued jobs one at a time.");
  }
  private void AddButton(Panel panel, string label, Action action)
  {
@@ -135,9 +151,19 @@ internal sealed partial class MediaQueuePage : UserControl
    }
    finally { _applyingResults = false; }
   }
+  _start.IsEnabled = _run.IsCompleted && _queue.Jobs.Any(job => job.State == MediaJobState.Pending);
+  UpdateEmptyHint();
   var selected = (_jobs.SelectedItem as QueueRow)?.Job.Id;
   var rows = _queue.Jobs.Select(job => new QueueRow(job)).ToList(); _jobs.ItemsSource = rows; _jobs.SelectedItem = rows.FirstOrDefault(row => row.Job.Id == selected);
  }
+ private void UpdateEmptyHint()
+ {
+  if (!_run.IsCompleted || _queue.Jobs.Count != 0) return;
+  _status.Text = string.IsNullOrWhiteSpace(_source.Text)
+   ? T("Choose a source file to add a media job.")
+   : T("Choose a job type to add it to the queue.");
+ }
+
  private async Task Start()
  {
   if (!_run.IsCompleted) return;
@@ -145,7 +171,7 @@ internal sealed partial class MediaQueuePage : UserControl
   try { _run = _queue.RunAsync(_cancellation.Token); await _run; _status.Text = T("Run finished. Errors are listed in the job details."); }
   catch (OperationCanceledException) { _status.Text = T("Run cancelled."); }
   catch (Exception ex) { _status.Text = ex.Message; }
-  finally { _cancellation.Dispose(); _cancellation = null; _start.IsEnabled = true; _cancel.IsEnabled = false; }
+  finally { _cancellation.Dispose(); _cancellation = null; _cancel.IsEnabled = false; RefreshJobs(); }
  }
  /// <summary>What the page works on, when it is opened from a selection or a collection.</summary>
  internal void UseContext(string? selectedPath, IReadOnlyList<string> collectionInputs)

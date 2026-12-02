@@ -29,6 +29,8 @@ public partial class MainWindow
   var actions=AppActions();
   _applicationMenu=Menus.Open(ApplicationMenuButton,[
    MenuSpec.Command(T("Libraries …"),ManageLibraries),MenuSpec.Command(T("Media folders …"),()=>ShowLibraryFolders()),
+   MenuSpec.Command(T("Sync folders"),()=>SyncFoldersClicked(ApplicationMenuButton,new())),
+   MenuSpec.Submenu(T("Catalog"),Specs(CatalogActions())),
    MenuSpec.Command(T("Settings"),()=>Settings(this,new())),MenuSpec.Command(T("Media jobs"),OpenQueue),MenuSpec.Separator,
    actions[0].Menu,actions[1].Menu,MenuSpec.Command(T("Release notes"),()=>OfflineDocument("CHANGELOG.md",T("Release notes"))),
    MenuSpec.Command(T("About FlixyPix"),ShowAbout),MenuSpec.Command(T("Licenses"),()=>OfflineDocument("THIRD-PARTY-NOTICES.md",T("Licenses"))),

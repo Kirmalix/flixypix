@@ -28,7 +28,7 @@ public partial class MainWindow
             catch (Exception error) when (error is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException) { ErrorLog.Write("Keeping the lists", error); } // Costs only the next start some time.
             _repository.Dispose(); _instance.Dispose();
             // Nothing of this window may run on once it is gone; switching libraries keeps the process.
-            _viewSaveTimer.Stop(); _searchTimer.Stop(); AppShell.Hiding -= PauseOnHide; AppShell.Muting -= MuteOnHide;
+            _viewSaveTimer.Stop(); _searchTimer.Stop(); Privacy.BlurChanged -= ResetMediaMotion; AppShell.Hiding -= PauseOnHide; AppShell.Muting -= MuteOnHide;
             if (_storageChange is { } change)
             {
                 _storageTransferring = true;

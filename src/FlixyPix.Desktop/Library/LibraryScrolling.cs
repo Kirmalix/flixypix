@@ -27,17 +27,29 @@ public partial class MainWindow
     {
         MediaList.AddHandler(VirtualizingTilePanel.VisibleRangeChangedEvent, new EventHandler<VisibleRangeEventArgs>(VisibleRangeChanged));
         MediaList.PreviewMouseWheel += ZoomTiles;
-        MediaList.SizeChanged += (_,_)=>_gridTransition?.Clear();
+        MediaList.SizeChanged += (_,_) => { Motion.StopTiles(MediaArea); _gridTransition?.Clear(); };
     }
 
     /// <summary>Ctrl+wheel over the tiles changes their size by one column, as in Explorer: up makes them larger.</summary>
     private void ZoomTiles(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
+        CancelPageJump();
         _gridTransition?.Clear();
         if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control || ViewChoice.SelectedIndex == 1) return;
         e.Handled = true;
         SetTileColumns(CurrentTileColumns - Math.Sign(e.Delta));
         SaveViewPreferences();
+    }
+
+    private void CancelPageJump()
+    {
+        if (_pageJump is { } jump)
+        {
+            if (ReferenceEquals(_loadingFor, jump.Request)) EndLoading();
+            if (_windowTarget == jump.Index) _windowTarget = -1;
+            _pageJump = null;
+        }
+        Motion.StopTiles(MediaArea);
     }
 
     private void VisibleRangeChanged(object? sender, VisibleRangeEventArgs e)
@@ -51,7 +63,7 @@ public partial class MainWindow
         var loadedEnd = _windowStart + MediaList.Items.Count;
         var before = _windowStart > 0 && e.First < _windowStart + WindowMargin;
         var after = loadedEnd < _total && e.Last > loadedEnd - WindowMargin;
-        if (!before && !after || _window == null) return;
+        if (!before && !after || _window == null || _pageJump is { } pending && _browse.IsCurrent(pending.Request)) return;
         _windowTarget = e.First;
         if (_windowShift.IsCompleted) _windowShift = _libraryTasks.Run(ShiftWindowAsync);
     }
@@ -62,6 +74,8 @@ public partial class MainWindow
         while (_windowTarget >= 0 && _window is { } window && !_closing)
         {
             var target = _windowTarget; _windowTarget = -1; var request = _browse.CaptureRequest(SelectedMedia.Select(i => i.Id)); var total = _total;
+            var jump = _pageJump;
+            if (jump != null && (jump.Index != target || !_browse.IsCurrent(jump.Request))) continue;
             var start = Math.Max(0, Math.Min(target - WindowSize / 3, total - WindowSize));
             var general = _repository.GetPreferences().General;
             var loaded = await Task.Run(() =>
@@ -72,6 +86,7 @@ public partial class MainWindow
             });
             var preparedCards = await Task.Run(() => {var cards=loaded.Items.Select(i => new MediaCard(i, true, general.ShowExtension, general.MarkMissingFiles, context: _cardContext)).ToList();DecorateVideoStacks(cards,window.Query);return cards;});
             if (_closing) return;
+            if (!ReferenceEquals(jump, _pageJump)) continue;
             if (!_browse.TryPublish(request.Complete((Page: loaded, Cards: preparedCards)), result =>
             {
                 var selected = SelectedMedia; var cards = result.Cards;
@@ -81,6 +96,7 @@ public partial class MainWindow
                     _windowStart = result.Page.Offset;
                     VirtualizingTilePanel.SetWindowStart(MediaList, result.Page.Offset);
                     MediaGridItems.Publish(MediaList,cards,true);
+                    if (jump?.Index == target && _browse.IsCurrent(jump.Request)) Tiles?.ScrollToIndex(jump.Index);
                     _currentImages = cards.Select(c => c.Item).Where(i => i.Kind == MediaKind.Image).ToArray();
                     // The selection survives the new window: media outside it are kept aside and come back when scrolled to.
                     var loadedIds = cards.Select(c => c.Item.Id).ToHashSet(); var selectedIds = selected.Select(i => i.Id).ToHashSet();

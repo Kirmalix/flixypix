@@ -50,7 +50,8 @@ internal sealed partial class VideoPlayerWindow
   save.Click += async (_, _) => await Command(SaveStillAsync);
   exportRangeButton = Labeled("", T("Save range as pictures …"), T("Save the frames between the start and the end mark as pictures") + Keys("Ctrl+Enter")); exportRangeButton.Focusable = false;
   exportRangeButton.Click += async (_, _) => await Command(ExportRangeAsync);
-  var folder = Symbol("", T("Open the folder with the pictures of this video")); folder.Focusable = false;
+  var folder = Symbol("", T("Open the folder with the pictures of this video"));
+  stillsFolder = folder;
   folder.Click += (_, _) => OpenStillsFolder();
   var close = Symbol("", T("End stills mode") + Keys("Esc")); close.Focusable = false;
   close.Click += async (_, _) => await Command(ToggleStillsModeAsync);
@@ -74,6 +75,8 @@ internal sealed partial class VideoPlayerWindow
 
  private MenuCommand StillsEntry() => new(T("Stills mode"), () => _ = Command(ToggleStillsModeAsync)) { Checked = stillsMode, Icon = "", Shortcut = MenuShortcut(PlayerActions.StillsMode), Enabled = player != null };
 
+ private Button? stillsFolder;
+
  internal async Task ToggleStillsModeAsync()
  {
   var active = RequirePlayer();
@@ -81,7 +84,7 @@ internal sealed partial class VideoPlayerWindow
   stillsStrip.Visibility = stillsMode ? Visibility.Visible : Visibility.Collapsed;
   UpdateRangeControls();
   if (overlay.IsOpen) ShowOverlay();
-  if (!stillsMode) { await EndShuttleAsync(); return; }
+  if (!stillsMode) { Focus(); Keyboard.Focus(this); await EndShuttleAsync(); return; }
   ended=false; suppressEndResume=true;
   if (!paused) { paused = true; await active.PauseAsync(true); ShowPlayState(); }
   await RefreshFrameAsync();

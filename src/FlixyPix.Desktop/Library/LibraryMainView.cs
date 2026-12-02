@@ -38,7 +38,8 @@ public partial class MainWindow
  private void UpdateNavigation()
  {
   var active = _view == "performers" || EntityRole == TagRole.Performer ? "gallery-performers" : _view == "studios" || EntityRole == TagRole.Studio ? "gallery-studios" : InFolderView ? FolderView : _playlist == null && _folder == null && _tagGroup == null && _tag == null && _advancedExpression == null ? _view : null;
-  foreach (var entry in Logicals<RadioButton>(NavItems)) entry.IsChecked = (string)entry.Tag == active;
+  foreach (var entry in Logicals<RadioButton>(NavItems).Concat(Logicals<RadioButton>(SidebarRail)))
+   entry.IsChecked = (string)entry.Tag == active;
   // An entry that is hidden for lack of content stays while it is open, so the view never loses its place.
   if (_view == "inbox") InboxNav.Visibility = Visibility.Visible;
   if (_view == "Audio") AudioNav.Visibility = Visibility.Visible;
@@ -160,7 +161,7 @@ public partial class MainWindow
  private void TileToggleFavorite(object sender, RoutedEventArgs e)
  {
   if (CardOf(sender) is not { } card) return; e.Handled = true;
-  if (sender is FrameworkElement heart) Motion.Pop(heart);
+  if (sender is FrameworkElement heart) Motion.Confirm(heart);
   var item = _repository.GetMedia(card.Item.Id) ?? card.Item; ApplyImmediate([item.Id], ImmediateEditFields.Favorite, current => current with { IsFavorite = !current.IsFavorite },
    item.IsFavorite ? T("“{0}” no longer pinned as favorite", card.Title) : T("“{0}” pinned as favorite", card.Title)); Refresh();
  }

@@ -110,7 +110,7 @@ public static class Motion
 
  // ----- Pages -----
 
- private const double PageDim = .3, PageRise = 8, ResultsRise = 6, PageTurn = 28;
+ private const double PageDim = .86, PageRise = 8, ResultsRise = 6, PageTurn = 14;
  /// <summary>Practically invisible, but still drawn: at zero the costly first drawing would wait for the first visible frame.</summary>
  private const double Unseen = .01;
  private static readonly Duration ResultsTime = TimeSpan.FromMilliseconds(170);
@@ -122,7 +122,7 @@ public static class Motion
  /// The new page ends this, or the return when none follows; the time limit is only the last resort, so it never stays dimmed.</summary>
  internal static void LeavePage(FrameworkElement page)
  {
-  if (!Smooth) return;
+  if (!Smooth || Privacy.BlurOn) return;
   NextTurn(page); page.CacheMode = null;
   var shift = Transform(page); shift.BeginAnimation(TranslateTransform.YProperty, null); shift.Y = 0;
   var dim = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromSeconds(60.2), FillBehavior = FillBehavior.Stop };
@@ -133,49 +133,58 @@ public static class Motion
  }
 
  /// <summary>The new page is in place and is seen to arrive, however fast it loaded.</summary>
- internal static void EnterPage(FrameworkElement page) => Enter(page, PageRise, Soft);
+ internal static void EnterPage(FrameworkElement page) => Enter(page, PageRise, Soft, cache: false);
  /// <summary>Other filters, a search or another order: only the tiles arrive anew, a little quicker.</summary>
- internal static void EnterResults(FrameworkElement results) => Enter(results, ResultsRise, ResultsTime);
+ internal static void EnterResults(FrameworkElement results) => Enter(results, ResultsRise, ResultsTime, cache: false);
 
- /// <summary>Turning to another page of tiles: the old ones go before the jump, so the new ones never flash up first.
- /// If nothing follows, they return by themselves.</summary>
- internal static void LeaveTiles(FrameworkElement results)
+ /// <summary>Move the published page without caching a snapshot of the tiles.</summary>
+ internal static void EnterTiles(FrameworkElement results, int direction)
  {
-  if (!Smooth) return;
-  NextTurn(results);
-  results.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(Unseen, Unseen, TimeSpan.FromSeconds(1)) { FillBehavior = FillBehavior.Stop });
+  StopTiles(results);
+  if (!Smooth || Privacy.BlurOn) return;
+  if (direction == 0) { Confirm(results); return; }
+  Transform(results).BeginAnimation(TranslateTransform.XProperty,
+   new DoubleAnimation(direction * PageTurn, 0, TimeSpan.FromMilliseconds(155))
+   { EasingFunction = EaseOut, FillBehavior = FillBehavior.Stop });
  }
- /// <summary>The new page of tiles comes from the side one is heading to: forward from the right, back from the left.</summary>
- internal static void EnterTiles(FrameworkElement results, bool forward) => Enter(results, 0, ResultsTime, forward ? PageTurn : -PageTurn);
 
- /// <summary>Fades in from nothing and settles from below. New content first costs a long frame or two, and an animation runs
- /// by the clock: started at once, it would be over when the first picture appears. So the area is drawn unseen first and
- /// moves as a cached picture, which keeps the frames short on large screens. A hold that nothing follows ends by itself.</summary>
- private static void Enter(FrameworkElement area, double rise, Duration time, double side = 0)
+ internal static void StopTiles(FrameworkElement results)
  {
-  if (!Smooth)
+  NextTurn(results);
+  results.CacheMode = null;
+  results.BeginAnimation(UIElement.OpacityProperty, null);
+  if (results.RenderTransform is not TranslateTransform shift) return;
+  shift.BeginAnimation(TranslateTransform.XProperty, null);
+  shift.BeginAnimation(TranslateTransform.YProperty, null);
+  shift.X = shift.Y = 0;
+ }
+
+ /// <summary>Starts the entrance after the first drawing frame. Media surfaces stay visible and uncached.</summary>
+ private static void Enter(FrameworkElement area, double rise, Duration time, double side = 0, bool cache = true)
+ {
+  if (!Smooth || Privacy.BlurOn)
   {
-   area.BeginAnimation(UIElement.OpacityProperty, null);
-   if (area.RenderTransform is TranslateTransform still) { still.BeginAnimation(TranslateTransform.YProperty, null); still.Y = 0; still.BeginAnimation(TranslateTransform.XProperty, null); still.X = 0; }
+   StopTiles(area);
    return;
   }
   var turn = NextTurn(area);
   var shift = Transform(area); shift.BeginAnimation(TranslateTransform.YProperty, null); shift.Y = rise; shift.BeginAnimation(TranslateTransform.XProperty, null); shift.X = side;
-  area.CacheMode = new BitmapCache { SnapsToDevicePixels = true };
-  area.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(Unseen, Unseen, TimeSpan.FromSeconds(1)) { FillBehavior = FillBehavior.Stop });
+  area.CacheMode = cache ? new BitmapCache { SnapsToDevicePixels = true } : null;
+  var opacity = cache ? Unseen : .82;
+  area.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(opacity, opacity, TimeSpan.FromSeconds(1)) { FillBehavior = FillBehavior.Stop });
   var clock = System.Diagnostics.Stopwatch.StartNew();
   area.Dispatcher.BeginInvoke(() =>
   {
    var frames = 0;
    void Waiting(object? sender, EventArgs e)
    {
-    if ((int)area.GetValue(MotionTurnProperty) != turn) { CompositionTarget.Rendering -= Waiting; shift.Y = shift.X = 0; area.CacheMode = null; return; }
+    if ((int)area.GetValue(MotionTurnProperty) != turn) { CompositionTarget.Rendering -= Waiting; return; }
     if (++frames < 2 && clock.ElapsedMilliseconds < 250) return;
     CompositionTarget.Rendering -= Waiting;
     shift.Y = shift.X = 0;
     if (rise != 0) shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(rise, 0, time) { EasingFunction = EaseOut, FillBehavior = FillBehavior.Stop });
     if (side != 0) shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(side, 0, time) { EasingFunction = EaseOut, FillBehavior = FillBehavior.Stop });
-    var show =new DoubleAnimation(Unseen, 1, time) { EasingFunction = EaseOut, FillBehavior = FillBehavior.Stop };
+    var show =new DoubleAnimation(opacity, 1, time) { EasingFunction = EaseOut, FillBehavior = FillBehavior.Stop };
     show.Completed += (_, _) => { if ((int)area.GetValue(MotionTurnProperty) == turn) area.CacheMode = null; };
     area.BeginAnimation(UIElement.OpacityProperty, show);
    }
@@ -290,6 +299,13 @@ public static class Motion
  // ----- Notes -----
 
  /// <summary>A notice rises into place.</summary>
+ internal static void Confirm(FrameworkElement element)
+ {
+  if (!Enabled) return;
+  element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(.65, 1, TimeSpan.FromMilliseconds(120))
+   { EasingFunction = EaseOut, FillBehavior = FillBehavior.Stop });
+ }
+
  internal static void NoteIn(FrameworkElement note)
  {
   if (!Enabled) { note.Opacity = 1; return; }
@@ -307,8 +323,7 @@ public static class Motion
   Transform(note).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, 12, TimeSpan.FromMilliseconds(160)) { EasingFunction = EaseOut });
  }
 
- /// <summary>The element rises a few pixels while the pointer is over it, and casts a shadow if its template has a part
- /// named "shade". Rows of the list view stay flat.</summary>
+ /// <summary>Add depth on hover without moving the element's hit area. List rows stay flat.</summary>
  public static readonly DependencyProperty HoverLiftProperty = DependencyProperty.RegisterAttached("HoverLift", typeof(bool), typeof(Motion),
   new PropertyMetadata(false, (d, e) =>
   {
@@ -333,18 +348,6 @@ public static class Motion
  private static readonly DependencyProperty ShownForProperty = DependencyProperty.RegisterAttached("ShownFor", typeof(object), typeof(Motion));
  private static readonly DependencyProperty ShownSourceProperty = DependencyProperty.RegisterAttached("ShownSource", typeof(ImageSource), typeof(Motion));
 
- /// <summary>Lifts in px; the shadow is stronger on the dark scheme, where a light shadow would vanish.</summary>
- internal const double LiftHeight = 3;
- internal static bool IsLifted(FrameworkElement element) => element.RenderTransform is TranslateTransform { Y: < 0 } || Shade(element) is { Visibility: Visibility.Visible };
-
- /// <summary>How far this element lifts: <see cref="LiftHeight"/> rounded to whole screen pixels, so pictures and text
- /// stay as sharp lifted as they are at rest, whatever the display and interface scaling.</summary>
- internal static double LiftFor(Visual element)
- {
-  var device = (PresentationSource.FromVisual(element)?.CompositionTarget?.TransformToDevice.M22 ?? 1) * InterfaceScaling.Current;
-  return device > 0 ? Math.Max(1, Math.Round(LiftHeight * device)) / device : LiftHeight;
- }
-
  /// <summary>The part of the template that casts the shadow, lying under the content. The shadow is an effect, and an effect
  /// draws its element through a picture of it: on the whole tile that blurred pictures and text. An element without this
  /// part lifts without a shadow.</summary>
@@ -354,27 +357,20 @@ public static class Motion
  {
   var element = (FrameworkElement)sender;
   if (VisualTreeHelper.GetParent(element) is VirtualizingTilePanel panel && (panel.SingleColumn || !TilesLift)) return;
-  var shift = Transform(element); var height = LiftFor(element); var shade = Shade(element);
-  if (shade != null)
-  {
-   shade.Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 6, Direction = 270, Color = Colors.Black, Opacity = Theme.IsDark ? .55 : .22, RenderingBias = RenderingBias.Performance };
-   shade.Visibility = Visibility.Visible;
-  }
-  if (!Enabled) { shift.Y = -height; if (shade != null) { shade.BeginAnimation(UIElement.OpacityProperty, null); shade.Opacity = 1; } return; }
-  shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-height, Quick) { EasingFunction = EaseOut });
-  shade?.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, Quick) { EasingFunction = EaseOut });
+  if (Shade(element) is not { } shade || Theme.ContrastMode) return;
+  shade.Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Color = Colors.Black, Opacity = Theme.IsDark ? .48 : .19, RenderingBias = RenderingBias.Performance };
+  shade.Visibility = Visibility.Visible;
+  if (!Enabled) { shade.BeginAnimation(UIElement.OpacityProperty, null); shade.Opacity = 1; return; }
+  shade.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, Quick) { EasingFunction = EaseOut });
  }
 
  private static void Drop(object sender, System.Windows.Input.MouseEventArgs e)
  {
   var element = (FrameworkElement)sender;
-  if (element.RenderTransform is not TranslateTransform shift) return;
-  var shade = Shade(element);
-  // An effect costs a render pass even when invisible; resting tiles carry none.
-  void Rest() { if (shade == null) return; shade.BeginAnimation(UIElement.OpacityProperty, null); shade.Opacity = 0; shade.Effect = null; shade.Visibility = Visibility.Collapsed; }
-  if (!Enabled) { shift.BeginAnimation(TranslateTransform.YProperty, null); shift.Y = 0; Rest(); return; }
-  shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, Quick) { EasingFunction = EaseOut });
-  if (shade == null) return;
+  if (Shade(element) is not { } shade) return;
+  // Resting tiles retain no rendering effect.
+  void Rest() { shade.BeginAnimation(UIElement.OpacityProperty, null); shade.Opacity = 0; shade.Effect = null; shade.Visibility = Visibility.Collapsed; }
+  if (!Enabled) { Rest(); return; }
   var fade = new DoubleAnimation(0, Quick) { EasingFunction = EaseOut };
   fade.Completed += (_, _) => { if (!element.IsMouseOver) Rest(); };
   shade.BeginAnimation(UIElement.OpacityProperty, fade);

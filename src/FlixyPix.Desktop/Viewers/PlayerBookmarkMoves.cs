@@ -53,6 +53,7 @@ internal sealed partial class VideoPlayerWindow
   }
   if (follow) await SeekToAsync(seconds);
   if (markRows.FirstOrDefault(r => r.Mark.Kind == JumpMarkKind.Bookmark && r.Mark.SourceId == bookmark.Id) is { } row) { markList.SelectedItem = row; markList.ScrollIntoView(row); }
+  HighlightBookmark(bookmark.Id);
  }
 
  // ----- Dragging a tick on the time line -----
