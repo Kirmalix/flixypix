@@ -4,9 +4,9 @@
     "net10.0": {
       "SharpCompress": {
         "type": "Direct",
-        "requested": "[0.50.10, )",
-        "resolved": "0.50.10",
-        "contentHash": "A+qqCaZZKaZajmQG0stkwWKi/VaMrQICf2HitEFJDFtkYnHlIzzrrZ4aRvoY9aqjLN6Abx5xEn43q56I8pHTBQ=="
+        "requested": "[0.50.12, )",
+        "resolved": "0.50.12",
+        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
       },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",

@@ -4,17 +4,17 @@
     "net10.0": {
       "Magick.NET-Q16-x64": {
         "type": "Direct",
-        "requested": "[15.1.0, )",
-        "resolved": "15.1.0",
-        "contentHash": "JoLBZ5fp6zkjdVkQuLLNOeEd/ke+8/6srqyGL3hmAh4mKwp/CiAQ/K0MKOF6zDrRQrBqD2SoQoNMm80JjVAiRQ==",
+        "requested": "[15.1.1, )",
+        "resolved": "15.1.1",
+        "contentHash": "da1iqeoyC5KlRODAixIfU9Yx0aWTVr4CQsz26vRvbypAUb2FYkPmXmSBIElA5RfLGu1QgJYuXq+rltvzhKas8w==",
         "dependencies": {
-          "Magick.NET.Core": "15.1.0"
+          "Magick.NET.Core": "15.1.1"
         }
       },
       "Magick.NET.Core": {
         "type": "Transitive",
-        "resolved": "15.1.0",
-        "contentHash": "WIaemRN4tJvw5BNUfsO8/V3LojV5FOCojQ/sQ4ruXme1o2frRYfcvHPhKV5E6TbYoEdVEvtGX+8Wbut0F2lJHg=="
+        "resolved": "15.1.1",
+        "contentHash": "Jb8ph4BtzabDb9PRjXy1bWJVVZIelcOA1WicWzYgHhHeyzaKXbRgYdEq3DBQmFQgT/tw65oiyVTDee+SN1hX4Q=="
       },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
@@ -69,11 +69,11 @@
     "net10.0/win-x64": {
       "Magick.NET-Q16-x64": {
         "type": "Direct",
-        "requested": "[15.1.0, )",
-        "resolved": "15.1.0",
-        "contentHash": "JoLBZ5fp6zkjdVkQuLLNOeEd/ke+8/6srqyGL3hmAh4mKwp/CiAQ/K0MKOF6zDrRQrBqD2SoQoNMm80JjVAiRQ==",
+        "requested": "[15.1.1, )",
+        "resolved": "15.1.1",
+        "contentHash": "da1iqeoyC5KlRODAixIfU9Yx0aWTVr4CQsz26vRvbypAUb2FYkPmXmSBIElA5RfLGu1QgJYuXq+rltvzhKas8w==",
         "dependencies": {
-          "Magick.NET.Core": "15.1.0"
+          "Magick.NET.Core": "15.1.1"
         }
       },
       "SQLite3MC.PCLRaw.lib": {
