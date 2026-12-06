@@ -9,6 +9,11 @@ updates:
     groups:
       nuget:
         patterns: ['*']
+    ignore:
+      - dependency-name: Microsoft.Data.Sqlite.Core
+        versions: ['11.*']
+      - dependency-name: System.Formats.Nrbf
+        versions: ['11.*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
