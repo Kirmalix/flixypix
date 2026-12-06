@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.15'
 
       # The pinned .NET SDK, FFmpeg and mpv; bootstrap.ps1 verifies every download against the lock files.
       - uses: actions/cache@v6
