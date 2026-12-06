@@ -53,13 +53,12 @@ public sealed partial class MediaToolService
         process.Start();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(PreviewTimeout);
-        using var kill = timeout.Token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });
         using var output = new MemoryStream();
         var copy = process.StandardOutput.BaseStream.CopyToAsync(output, timeout.Token);
         var errors = process.StandardError.ReadToEndAsync(timeout.Token);
         try
         {
-            // The kill on time-out may end the process before the wait sees the token; both count as a time-out.
+            // Cancellation wakes the wait and both stream reads. Only the cleanup below terminates the child.
             try { await process.WaitForExitAsync(timeout.Token); } catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { }
             if (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
                 throw new MediaToolTimeoutException($"ffmpeg brauchte für die Standbilder länger als {PreviewTimeout.TotalMinutes:0.#} Minuten und wurde beendet.");
@@ -71,7 +70,8 @@ public sealed partial class MediaToolService
         }
         finally
         {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (System.ComponentModel.Win32Exception) when (process.HasExited) { }
             try { await Task.WhenAll(copy, errors); } catch (Exception error) when (error is OperationCanceledException or IOException) { }
         }
     }
