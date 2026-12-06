@@ -124,9 +124,13 @@ public sealed class MediaToolsTests : IDisposable
         Assert.True(await player.GetEofReachedAsync());
         Assert.True(await player.GetPausedAsync());
         await player.SeekAsync(0);
+        using var rewindTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        // mpv can acknowledge seek before updating eof-reached. Wait for the rewind while still paused.
+        while (await player.GetEofReachedAsync()) await Task.Delay(20, rewindTimeout.Token);
+        await player.WaitForSeekAsync(rewindTimeout.Token);
+        Assert.InRange((await player.GetPositionAsync()).GetValueOrDefault(-1), 0, 0.15);
+        await player.SetSpeedAsync(0.1);
         await player.PauseAsync(false);
-        await player.WaitForSeekAsync();
-        Assert.False(await player.GetEofReachedAsync());
         Assert.False(await player.GetPausedAsync());
     }
 
