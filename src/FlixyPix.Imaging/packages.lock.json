@@ -4,44 +4,44 @@
     "net10.0": {
       "Magick.NET-Q16-x64": {
         "type": "Direct",
-        "requested": "[15.1.1, )",
-        "resolved": "15.1.1",
-        "contentHash": "da1iqeoyC5KlRODAixIfU9Yx0aWTVr4CQsz26vRvbypAUb2FYkPmXmSBIElA5RfLGu1QgJYuXq+rltvzhKas8w==",
+        "requested": "[15.1.2, )",
+        "resolved": "15.1.2",
+        "contentHash": "T7QS1Z2GHySwppQTbuvZQ7PhuZVcAr5LznZpsba2adMw212k1cUgZFaZ5rOcyVwOinaXpr8ccpw0mhZ2EN1J7Q==",
         "dependencies": {
-          "Magick.NET.Core": "15.1.1"
+          "Magick.NET.Core": "15.1.2"
         }
       },
       "Magick.NET.Core": {
         "type": "Transitive",
-        "resolved": "15.1.1",
-        "contentHash": "Jb8ph4BtzabDb9PRjXy1bWJVVZIelcOA1WicWzYgHhHeyzaKXbRgYdEq3DBQmFQgT/tw65oiyVTDee+SN1hX4Q=="
+        "resolved": "15.1.2",
+        "contentHash": "M22/jgdjaHrV4Msda2fv3VHs1WPT1zfSzYtBSd2QBBJR37ovaK+pOEb0WDD3ouKfnaKR7ZyxsTbgbAJ07ARzBA=="
       },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "mjDz/zleAF78J1KRN9FludN2bzbsMWoXYSLVcawADle7RBhZYpFZYivGRvbvlH/RtXT/gjO0yhG99tzdFiET+A==",
+        "resolved": "10.0.16",
+        "contentHash": "urQtOA8DwfmcgTXWWyXznvk1UkVkYDz8it3AT/6G6EZ5CREjBnPUFnX0OTB43qVeLRYau5ns1CZy5xsi9VA5zw==",
         "dependencies": {
-          "SQLitePCLRaw.core": "2.1.13"
+          "SQLitePCLRaw.core": "2.1.14"
         }
       },
       "SQLite3MC.PCLRaw.bundle": {
         "type": "Transitive",
-        "resolved": "2.7.1",
-        "contentHash": "U2HdC1I4Ow/olKc3eqNTGHNS+rxHD0voa6qpD6Nl54mRkRbyRQHwFEXxbOMMEZek90CIjDaQQwThJ8vd1HqiEg==",
+        "resolved": "2.8.0",
+        "contentHash": "vAWi5bP1Mwil648X7cHnWdy72SFyXDHJm1HNqpA7HZuV2HCDpwboyey4TBRupCT5quh2Hnwr/HbVwynwUsBHfQ==",
         "dependencies": {
-          "SQLite3MC.PCLRaw.lib": "2.7.1",
-          "SQLite3MC.PCLRaw.provider": "2.7.1"
+          "SQLite3MC.PCLRaw.lib": "2.8.0",
+          "SQLite3MC.PCLRaw.provider": "2.8.0"
         }
       },
       "SQLite3MC.PCLRaw.lib": {
         "type": "Transitive",
-        "resolved": "2.7.1",
-        "contentHash": "2qAVDsPXpkjnyWed+WXpCGhL/0Jryx900B7J7ikGTWWZ5YGFGGig0JHz5N8SAB9/7Al+9hmzUU1ivAQxMIU/3A=="
+        "resolved": "2.8.0",
+        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
       },
       "SQLite3MC.PCLRaw.provider": {
         "type": "Transitive",
-        "resolved": "2.7.1",
-        "contentHash": "LPRdFKVGz4xG4X5ILmTSVeJa6CdNtHYkpj4RRC75CmZRmHnK+/EAbz94PLmO/uF5tfq7fQb5uuVfQxgScpVpvQ==",
+        "resolved": "2.8.0",
+        "contentHash": "te0zl1gqq8xrqwl1E6yLPU7J2E9jiWb71wcelYAa4QOyHSZXR7QVv41GPZdnfloDMDGOfVv9kSHP0lW7hrqzyw==",
         "dependencies": {
           "SQLitePCLRaw.core": "3.0.2"
         }
@@ -53,33 +53,33 @@
       },
       "System.Formats.Nrbf": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "uINCdDG2QEJHJm6c1O15G2w3iJ+JewMm/kTgtD6sFOqWB/doa0+/YNebFCoCaj6jMBzMxatS0/EPuFrK8KdZVA=="
+        "resolved": "10.0.16",
+        "contentHash": "mGUbKpfnAW1AGKgEbC2IWaNLLuUSbB01Jep8RgpLhAliIHONVG8rLPpATrZQEpto3p2swJKZ2/r3dhQWD/fuhw=="
       },
       "flixypix.core": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Data.Sqlite.Core": "[10.0.15, )",
-          "SQLite3MC.PCLRaw.bundle": "[2.7.1, )",
+          "Microsoft.Data.Sqlite.Core": "[10.0.16, )",
+          "SQLite3MC.PCLRaw.bundle": "[2.8.0, )",
           "SQLitePCLRaw.core": "[3.0.5, )",
-          "System.Formats.Nrbf": "[10.0.15, )"
+          "System.Formats.Nrbf": "[10.0.16, )"
         }
       }
     },
     "net10.0/win-x64": {
       "Magick.NET-Q16-x64": {
         "type": "Direct",
-        "requested": "[15.1.1, )",
-        "resolved": "15.1.1",
-        "contentHash": "da1iqeoyC5KlRODAixIfU9Yx0aWTVr4CQsz26vRvbypAUb2FYkPmXmSBIElA5RfLGu1QgJYuXq+rltvzhKas8w==",
+        "requested": "[15.1.2, )",
+        "resolved": "15.1.2",
+        "contentHash": "T7QS1Z2GHySwppQTbuvZQ7PhuZVcAr5LznZpsba2adMw212k1cUgZFaZ5rOcyVwOinaXpr8ccpw0mhZ2EN1J7Q==",
         "dependencies": {
-          "Magick.NET.Core": "15.1.1"
+          "Magick.NET.Core": "15.1.2"
         }
       },
       "SQLite3MC.PCLRaw.lib": {
         "type": "Transitive",
-        "resolved": "2.7.1",
-        "contentHash": "2qAVDsPXpkjnyWed+WXpCGhL/0Jryx900B7J7ikGTWWZ5YGFGGig0JHz5N8SAB9/7Al+9hmzUU1ivAQxMIU/3A=="
+        "resolved": "2.8.0",
+        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
       }
     }
   }
