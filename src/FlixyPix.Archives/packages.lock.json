@@ -4,9 +4,9 @@
     "net10.0": {
       "SharpCompress": {
         "type": "Direct",
-        "requested": "[0.50.12, )",
-        "resolved": "0.50.12",
-        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
+        "requested": "[0.51.0, )",
+        "resolved": "0.51.0",
+        "contentHash": "1PVdZDzcM9ZK+i0xf/KgEUKiN8pmPy8NSKvtYVZnPdndVr06j+V169igahTiaEIEzHTW5yLEX2S5RJ5/AWKsug=="
       },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
@@ -56,13 +56,6 @@
           "SQLitePCLRaw.core": "[3.0.5, )",
           "System.Formats.Nrbf": "[10.0.16, )"
         }
-      }
-    },
-    "net10.0/win-x64": {
-      "SQLite3MC.PCLRaw.lib": {
-        "type": "Transitive",
-        "resolved": "2.8.0",
-        "contentHash": "xSx76PX8O8Zc7gtieUk4+4MTTF+cIWKA75LVte/2G+Thry/KVdS1WEjR7N3RRVVcRJuxcmRhLYu5CLwbaOuqKQ=="
       }
     }
   }
